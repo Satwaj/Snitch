@@ -1,5 +1,7 @@
 # 🛍️ Snitch - Full Stack MERN E-Commerce Platform
 
+📖 **[Read the case study](https://satwaj.vercel.app/work/snitch)** · 🌐 **[My portfolio](https://satwaj.vercel.app)**
+
 A modern full-stack e-commerce platform inspired by Snitch, built with the MERN stack. The application provides a seamless shopping experience with secure authentication, online payments, Google OAuth, admin dashboard, and responsive UI.
 
 ---
@@ -223,9 +225,11 @@ VITE_RAZORPAY_KEY_ID=
 
 **Satwaj Bachhav**
 
-GitHub: https://github.com/yourusername
+Portfolio: https://satwaj.vercel.app
 
-LinkedIn: https://linkedin.com/in/yourprofile
+GitHub: https://github.com/Satwaj
+
+LinkedIn: https://www.linkedin.com/in/satwaj-bachhav-50825a281/
 
 ---
 
