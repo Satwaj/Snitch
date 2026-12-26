@@ -1,102 +1,59 @@
 import { createBrowserRouter } from "react-router";
-import Register from "../features/auth/Pages/Register";
-import Login from "../features/auth/Pages/Login";
-import CreateProduct from "../features/products/pages/CreateProduct";
-import Dashboard from "../features/products/pages/Dashboard";
-import Protected from "../features/auth/components/Protected";
-import Home from "../features/products/pages/Home";
-import Productdetail from "../features/products/pages/Productdetail";
-import SellerProductDetails from "../features/products/pages/SellerProductDetails";
-import Cart from "../features/cart/pages/Cart";
-import OrderSuccess from "../features/cart/pages/OrderSuccess";
-import Menu from "../features/products/pages/Menu";
-import Profile from "../features/products/pages/Profile";
 import AppLayout from "./AppLayout";
+import Home from "../features/products/pages/Home";
 import AuthRoute from "../features/auth/components/AuthRoute";
-import TrackOrder from "../features/cart/pages/TrackOrder";
-import NotFound from "../features/shared/pages/NotFound";
+import Protected from "../features/auth/components/Protected";
+import RouteError from "../features/shared/pages/RouteError";
+import { PageLoader } from "../features/shared/components/States";
+
+/** Every page except Home is its own download, fetched when first opened. */
+const page = (path, load) => ({ path, lazy: async () => ({ Component: (await load()).default }) })
 
 export const routes = createBrowserRouter([
   {
-    path: "/register",
-    element: (
-      <AuthRoute>
-        <Register />
-      </AuthRoute>
-    ),
-  },
-  {
-    path: "/login",
-    element: (
-      <AuthRoute>
-        <Login />
-      </AuthRoute>
-    ),
+    element: <AuthRoute />,
+    errorElement: <RouteError />,
+    HydrateFallback: PageLoader,
+    children: [
+      page("/login", () => import("../features/auth/Pages/Login")),
+      page("/register", () => import("../features/auth/Pages/Register")),
+    ],
   },
   {
     element: <AppLayout />,
+    HydrateFallback: PageLoader,
+    errorElement: <RouteError />,
     children: [
       {
-        path: "/",
-        element: <Home />,
-      },
-      {
-        path: "/product/:productId",
-        element: <Productdetail />,
-      },
-      {
-        path: "/cart",
-        element: <Cart />,
-      },
-      {
-        path: "/menu",
-        element: <Menu />,
-      },
-      {
-        path: "/profile",
-        element: <Profile />,
-      },
-      {
-        path: "/order-success",
-        element: <OrderSuccess />,
-      },
-      {
-        path: "/track-order",
-        element: <TrackOrder />,
-      },
-      {
-        path: "*",
-        element: <NotFound />,
-      },
-
-      {
-        path: "/seller",
+        // Keeps the navigation on screen when a single page fails
+        errorElement: <RouteError />,
         children: [
+          { path: "/", element: <Home /> },
+          page("/menu", () => import("../features/products/pages/Menu")),
+          page("/product/:productId", () => import("../features/products/pages/Productdetail")),
+          page("/cart", () => import("../features/cart/pages/Cart")),
+          page("/track-order", () => import("../features/cart/pages/TrackOrder")),
+          page("/delivery-and-returns", () => import("../features/shared/pages/DeliveryReturns")),
           {
-            path: "/seller/create-product",
-            element: (
-              <Protected role="seller">
-                <CreateProduct />
-              </Protected>
-            ),
-          },
-
-          {
-            path: "/seller/dashboard",
-            element: (
-              <Protected role="seller">
-                <Dashboard />
-              </Protected>
-            ),
+            element: <Protected />,
+            children: [
+              page("/checkout", () => import("../features/orders/pages/Checkout")),
+              page("/order-success/:orderId", () => import("../features/cart/pages/OrderSuccess")),
+              page("/orders", () => import("../features/orders/pages/Orders")),
+              page("/orders/:orderId", () => import("../features/orders/pages/OrderDetail")),
+              page("/wishlist", () => import("../features/account/pages/Wishlist")),
+              page("/profile", () => import("../features/products/pages/Profile")),
+            ],
           },
           {
-            path: "/seller/product/:productId",
-            element: (
-              <Protected role="seller">
-                <SellerProductDetails />
-              </Protected>
-            ),
+            element: <Protected roles={["seller", "admin"]} />,
+            children: [
+              page("/seller/dashboard", () => import("../features/products/pages/Dashboard")),
+              page("/seller/create-product", () => import("../features/products/pages/CreateProduct")),
+              page("/seller/product/:productId", () => import("../features/products/pages/SellerProductDetails")),
+            ],
           },
+          page("*", () => import("../features/shared/pages/NotFound")),
         ],
       },
     ],

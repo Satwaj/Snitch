@@ -1,72 +1,55 @@
-import axios from "axios"
+import { api } from "../../../app/api"
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"
+const productOf = (response) => response.product
+const saved = { transformResponse: productOf, invalidatesTags: ["Product"] }
 
- const productApiInstance = axios.create({
-  baseURL: `${API_URL}/api/products`,
-  withCredentials: true,
+export const productApi = api.injectEndpoints({
+  endpoints: (build) => ({
+    getProducts: build.query({
+      query: (filters) => ({
+        url: "/products",
+        params: Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+      }),
+      providesTags: ["Product"],
+    }),
+    getProduct: build.query({
+      query: (id) => `/products/detail/${id}`, transformResponse: productOf, providesTags: ["Product"],
+    }),
+
+    getReviews: build.query({
+      query: (id) => `/products/${id}/reviews`, transformResponse: (response) => response.reviews, providesTags: ["Review"],
+    }),
+    saveReview: build.mutation({
+      query: ({ productId, ...body }) => ({ url: `/products/${productId}/reviews`, method: "PUT", body }),
+      invalidatesTags: ["Review", "Product"],
+    }),
+    deleteReview: build.mutation({
+      query: (productId) => ({ url: `/products/${productId}/reviews`, method: "DELETE" }),
+      invalidatesTags: ["Review", "Product"],
+    }),
+
+    getSellerProducts: build.query({
+      query: () => "/products/seller", transformResponse: (response) => response.products, providesTags: ["Product"],
+    }),
+    createProduct: build.mutation({ query: (body) => ({ url: "/products", method: "POST", body }), ...saved }),
+    updateProduct: build.mutation({
+      query: ({ id, ...body }) => ({ url: `/products/${id}`, method: "PATCH", body }), ...saved,
+    }),
+    deleteProduct: build.mutation({ query: (id) => ({ url: `/products/${id}/delete`, method: "POST" }), ...saved }),
+    addVariant: build.mutation({
+      query: ({ id, body }) => ({ url: `/products/${id}/variants`, method: "POST", body }), ...saved,
+    }),
+    updateVariant: build.mutation({
+      query: ({ id, variantId, ...body }) => ({ url: `/products/${id}/variants/${variantId}`, method: "PATCH", body }), ...saved,
+    }),
+    deleteVariant: build.mutation({
+      query: ({ id, variantId }) => ({ url: `/products/${id}/variants/delete/${variantId}`, method: "POST" }), ...saved,
+    }),
+  }),
 })
 
-export  async function createProduct (formData){
-  const res = await productApiInstance.post("/",formData,{
-    headers:{
-      "Content-Type":"multipart/form-data"  
-    }
-  })
-  return res.data
-}
-
-
-export async function getProducts (formData) {
-
-  const res = await productApiInstance.get("/seller",formData,{
-    headers:{
-      "Content-Type":"multipart/form-data"
-    }
-})
-  return res.data
-}
-
-export async function getAllProducts (){
-  const res = await productApiInstance.get("/")
-  return res.data
-}
-
-
-export async function getProductDetails (productId){
-  const res = await productApiInstance.get(`/detail/${productId}`)
-  return res.data
-}
-
-
-
-export async function addProductVariant(productId, newProductVariant) {
-
-    console.log(newProductVariant)
-
-    const formData = new FormData()
-
-    newProductVariant.images.forEach((image) => {
-        formData.append(`images`, image.file)
-    })
-
-    formData.append("stock", newProductVariant.stock)
-    formData.append("priceAmount", newProductVariant.price)
-    formData.append("attributes", JSON.stringify(newProductVariant.attributes))
-
-    const response = await productApiInstance.post(`/${productId}/variants`, formData)
-
-    return response.data
-
-}
-
-export async function deleteProduct(productId) {
-    const response = await productApiInstance.post(`/${productId}/delete`)
-    return response.data
-}
-
-export async function deleteProductVariant(productId, variantId) {
-    const response = await productApiInstance.post(`/${productId}/variants/delete/${variantId}`)
-    return response.data
-}
-
+export const {
+  useGetProductsQuery, useGetProductQuery, useGetReviewsQuery, useSaveReviewMutation, useDeleteReviewMutation,
+  useGetSellerProductsQuery, useCreateProductMutation, useUpdateProductMutation, useDeleteProductMutation,
+  useAddVariantMutation, useUpdateVariantMutation, useDeleteVariantMutation,
+} = productApi

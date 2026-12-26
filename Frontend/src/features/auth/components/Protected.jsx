@@ -1,23 +1,16 @@
-import { useSelector } from "react-redux";
-import { Navigate } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useAuth } from "../hook/useAuth";
+import { PageLoader } from "../../shared/components/States";
 
-const Protected = ({ children, role = "buyer" }) => {
-  const user = useSelector((state) => state.auth.user);
-  const loading = useSelector((state) => state.auth.loading);
+const Protected = ({ roles }) => {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
 
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  if (isLoading) return <PageLoader />;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (user.role !== role) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
+  return <Outlet />;
 };
 
 export default Protected;

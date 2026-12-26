@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import productModel from './src/models/product.model.js';
+import productModel from '../src/models/product.model.js';
 
 dotenv.config();
 

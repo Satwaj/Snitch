@@ -1,19 +1,16 @@
-import { useSelector } from "react-redux";
-import { Navigate } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useAuth } from "../hook/useAuth";
+import { PageLoader } from "../../shared/components/States";
 
-const AuthRoute = ({ children }) => {
-  const user = useSelector((state) => state.auth.user);
-  const loading = useSelector((state) => state.auth.loading);
+/** Sends people who are signed in back to wherever they were heading. */
+const AuthRoute = () => {
+  const { user, isLoading } = useAuth();
+  const { state } = useLocation();
 
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  if (isLoading) return <PageLoader />;
+  if (user) return <Navigate to={state?.from || "/"} replace />;
 
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
+  return <Outlet />;
 };
 
 export default AuthRoute;

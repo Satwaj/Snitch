@@ -1,13 +1,10 @@
-
-
 const ContinueWithGoogle = () => {
   return (
     <a
-      href={`${import.meta.env.VITE_API_URL}/api/auth/google`}
-      className="flex items-center justify-center w-full bg-transparent border border-[#E8E2D9] px-4 py-3 text-sm font-medium text-[#7A6E63] hover:border-[#C9A96E] hover:text-[#1b1c1a] transition-all duration-300 focus:outline-none focus:ring-1 focus:ring-[#C9A96E] focus:ring-offset-2 focus:ring-offset-[#fbf9f6]"
-      style={{ fontFamily: "'Inter', sans-serif", letterSpacing: "0.04em" }}
+      href={`${import.meta.env.VITE_API_URL || ""}/api/auth/google`}
+      className="btn btn-outline w-full"
     >
-      <svg className="w-5 h-5 mr-3" viewBox="0 0 48 48">
+      <svg className="size-5" aria-hidden="true" viewBox="0 0 48 48">
         <path
           fill="#EA4335"
           d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"

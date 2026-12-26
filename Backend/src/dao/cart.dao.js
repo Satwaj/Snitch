@@ -1,68 +1,64 @@
-import mongoose from "mongoose"
 import cartModel from "../models/cart.model.js"
+import productModel from "../models/product.model.js"
+import { config } from "../config/config.js"
+import { shippingFor } from "../services/pricing.service.js"
+import { roundMoney } from "../utils/money.js"
 
+/**
+ * Turns stored lines ({ product, variant, quantity }) into the cart the client sees,
+ * always with current prices and stock. Lines whose product no longer exists are left out.
+ */
+export async function buildCartView(lines) {
+    const products = await productModel
+        .find({ _id: { $in: lines.map((line) => line.product) } })
+        .select("title category images variants price compareAtAmount seller")
+        .lean()
+    const byId = new Map(products.map((product) => [ product._id.toString(), product ]))
 
-export async function getCartDetails(userId) {
+    const items = lines.flatMap((line) => {
+        const product = byId.get(line.product.toString())
+        const variant = product?.variants.find((option) => option._id.toString() === line.variant?.toString())
+        if (!variant) return []
 
-   let cart = (await cartModel.aggregate([
+        const price = variant.price?.amount ? variant.price : product.price
+        const compareAt = product.compareAtAmount > price.amount ? product.compareAtAmount : null
+        // Carts saved by older versions stored the product's price even when the variant had its own.
+        // That is not a price change, so it must not be announced as one.
+        const isStalePrice = line.price && ![ price.amount, product.price.amount ].includes(line.price.amount)
 
-    {
-      $match: {
-        user: new mongoose.Types.ObjectId(userId)
-      }
-    },
-    { $unwind: { path: '$items' } },
-    {
-      $lookup: {
-        from: 'products',
-        localField: 'items.product',
-        foreignField: '_id',
-        as: 'items.product'
-      }
-    },
-    { $unwind: { path: '$items.product' } },
-    {
-      $unwind: { path: '$items.product.variants' }
-    },
-    {
-      $match: {
-        $expr: {
-          $eq: [
-            '$items.variant',
-            '$items.product.variants._id'
-          ]
-        }
-      }
-    },
-    {
-      $addFields: {
-        itemPrice: {
-          price: {
-            $multiply: [
-              '$items.quantity',
-              '$items.product.variants.price.amount'
-            ]
-          },
-          currency:
-            '$items.product.variants.price.currency'
-        }
-      }
-    },
-    {
-      $group: {
-        _id: '$_id',
-        totalPrice: { $sum: '$itemPrice.price' },
-        currency: {
-          $first: '$itemPrice.currency'
-        },
-        items: { $push: '$items' }
-      }
+        return [ {
+            product: { _id: product._id, title: product.title, category: product.category, seller: product.seller },
+            variant: { _id: variant._id, attributes: variant.attributes || {}, stock: variant.stock },
+            image: (variant.images?.[ 0 ] || product.images?.[ 0 ])?.url || null,
+            quantity: line.quantity,
+            price,
+            compareAtAmount: compareAt,
+            previousAmount: isStalePrice ? line.price.amount : null,
+            lineTotal: roundMoney(price.amount * line.quantity),
+            isAvailable: variant.stock >= line.quantity
+        } ]
+    })
+
+    const currency = items[ 0 ]?.price.currency || "INR"
+    const subtotal = roundMoney(items.reduce((sum, item) => sum + item.lineTotal, 0))
+    const shipping = shippingFor(subtotal, currency)
+    const savings = roundMoney(items.reduce(
+        (sum, item) => sum + (item.compareAtAmount ? (item.compareAtAmount - item.price.amount) * item.quantity : 0), 0))
+
+    return {
+        items,
+        currency,
+        count: items.reduce((sum, item) => sum + item.quantity, 0),
+        subtotal,
+        savings,
+        shipping,
+        total: roundMoney(subtotal + shipping),
+        // Null when shipping is always free, so the client has nothing to advertise
+        freeShippingAbove: config.SHIPPING_FEE > 0 && currency === "INR" ? config.FREE_SHIPPING_ABOVE : null
     }
-    ])) [0]
-
-    return cart
-
-
 }
 
-
+export async function getCartDetails(userId) {
+    const cart = await cartModel.findOne({ user: userId }).lean()
+    return buildCartView(cart?.items ?? [])
+}

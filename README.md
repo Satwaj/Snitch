@@ -18,55 +18,25 @@ https://snitch-1-ytu0.onrender.com
 
 ## ✨ Features
 
-### 👤 Authentication
-- JWT Authentication
-- Google OAuth Login
-- Email & Password Login
-- Secure HTTP-only Cookies
-- Protected Routes
-- Role-Based Authorization
-
 ### 🛒 Shopping
-- Browse Products
-- Product Details
-- Search Products
-- Filter & Sort Products
-- Add to Cart
-- Update Quantity
-- Remove from Cart
-- Wishlist Support
+- Search, categories, size, price and stock filters, sorting and pages, all shareable by link
+- Sizes and colours with their own stock and price
+- Cart that works before signing in and moves into the account afterwards
+- Wishlist, recently viewed, and reviews from customers who bought the product
 
-### 💳 Payments
-- Razorpay Payment Gateway Integration
-- Secure Order Placement
-- Payment Verification
+### 💳 Checkout and orders
+- Razorpay (cards, UPI, net banking, wallets) and cash on delivery
+- Saved addresses, coupons, optional delivery fee with a free-delivery threshold
+- Stock is taken safely when several people buy the last piece; if it sells out during payment, the customer is refunded
+- Order history, tracking, printable receipt, cancellation with automatic refund
 
-### 📦 Orders
-- Place Orders
-- Order History
-- Order Details
-- User Dashboard
+### 🏪 Sellers and admins
+- Sales overview, order fulfilment with courier and tracking number, product and stock editing
+- Sellers only see and change their own items; admins see everything and manage coupons
 
-### 👨‍💼 Admin Panel
-- Dashboard
-- Product Management
-- Category Management
-- Order Management
-- User Management
-- Update Order Status
-
-### 📊 Database
-- MongoDB Atlas
-- Aggregation Pipelines
-- Optimized Queries
-- Mongoose Models
-
-### 🎨 UI
-- Fully Responsive
-- Modern Minimal Design
-- Mobile Friendly
-- Loading States
-- Toast Notifications
+### 👤 Accounts and security
+- Email and password or Google sign in, HTTP-only cookies, role checks on the server
+- Rate limits, input validation, security headers, a fixed list of allowed origins
 
 ---
 
@@ -78,8 +48,9 @@ https://snitch-1-ytu0.onrender.com
 - Vite
 - Tailwind CSS
 - Redux Toolkit
-- React Router DOM
-- Axios
+- React Router
+- RTK Query
+- Framer Motion
 
 ## Backend
 
@@ -126,71 +97,38 @@ Snitch/
 
 ---
 
-# ⚙️ Installation
-
-## Clone Repository
+# ⚙️ Running it locally
 
 ```bash
-git clone https://github.com/yourusername/snitch.git
-```
+git clone https://github.com/Satwaj/Snitch.git
 
----
-
-## Frontend
-
-```bash
-cd frontend
-
+cd Snitch/Backend
 npm install
+cp .env.example .env     # then fill it in
+npm run dev              # http://localhost:3000
 
-npm run dev
-```
-
----
-
-## Backend
-
-```bash
-cd backend
-
+cd ../Frontend
 npm install
-
-npm start
+npm run dev              # http://localhost:5173
 ```
+
+In development the frontend talks to `localhost:3000` (see `Frontend/.env.development`).
+
+| Command (in `Backend`) | What it does |
+| --- | --- |
+| `npm test` | Runs the tests on a temporary in-memory database |
+| `npm run seed` | Fills a **local** database with demo products and accounts |
+| `npm run make-admin -- you@example.com` | Makes an existing account an admin |
 
 ---
 
-# 🔑 Environment Variables
+# 🚢 Deploying
 
-## Backend
+Deploy the backend and the frontend together: they changed together.
 
-```env
-MONGO_URI=
-
-JWT_SECRET=
-
-GOOGLE_CLIENT_ID=
-
-GOOGLE_CLIENT_SECRET=
-
-GOOGLE_REDIRECT_URI=
-
-RAZORPAY_KEY_ID=
-
-RAZORPAY_KEY_SECRET=
-
-CLIENT_URL=
-```
-
----
-
-## Frontend
-
-```env
-VITE_API_URL=
-
-VITE_RAZORPAY_KEY_ID=
-```
+- **Render:** all variables are listed in `Backend/.env.example`. `CLIENT_URL` must be the address of the shop. Other sites that may call the API, such as Vercel previews, go in `ALLOWED_ORIGINS`.
+- **Vercel:** set `VITE_API_URL` to the backend address.
+- **Razorpay webhook:** in the Razorpay dashboard add `https://<backend>/api/orders/webhook` for `payment.captured` and `order.paid`, and put its secret in `RAZORPAY_WEBHOOK_SECRET`. Without it, an order is not confirmed if the customer closes the tab right after paying.
 
 ---
 
@@ -210,14 +148,9 @@ VITE_RAZORPAY_KEY_ID=
 
 # Future Enhancements
 
-- Order Tracking
-- Product Reviews
-- Coupons & Discounts
-- Email Notifications
-- Invoice Generation
-- Wishlist Sharing
-- Live Notifications
-- AI Product Recommendations
+- Emails: order confirmation and password reset
+- Return requests
+- Tax invoices
 
 ---
 

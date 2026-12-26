@@ -1,21 +1,15 @@
-import {routes} from "./app.routes"
-import {RouterProvider} from "react-router"
-import {useEffect} from "react"
-import { useAuth } from "../features/auth/hook/useAuth"
+import { RouterProvider } from "react-router/dom"
+import { LazyMotion, MotionConfig } from "framer-motion"
+import { routes } from "./app.routes"
 
-const App = () => {
-  const { handleGetMe } = useAuth()
+const loadFeatures = () => import("../features/shared/components/motion-features").then((module) => module.default)
 
-  useEffect(() => {
-    handleGetMe()
-  }, [])
-
-
-  return (
-    <>
-    <RouterProvider router={routes} />
-    </>
-  )
-}
+const App = () => (
+  <LazyMotion features={loadFeatures} strict>
+    <MotionConfig reducedMotion="user">
+      <RouterProvider router={routes} />
+    </MotionConfig>
+  </LazyMotion>
+)
 
 export default App

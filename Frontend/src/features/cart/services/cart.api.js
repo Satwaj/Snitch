@@ -1,56 +1,44 @@
+import { api } from "../../../app/api"
 
+const cartOf = (response) => response.cart
 
-import axios from "axios"
+async function storeCart(_arg, { dispatch, queryFulfilled }) {
+  try {
+    const { data } = await queryFulfilled
+    dispatch(cartApi.util.upsertQueryData("getCart", undefined, data))
+  } catch {
+    // Reported by useCart
+  }
+}
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"
-
-const cartApiInstance = axios.create({
-    baseURL: `${API_URL}/api/cart`,
-    withCredentials: true
+/** Every cart change answers with the whole updated cart, so there is nothing to refetch or guess. */
+const change = (method, path) => ({
+  query: ({ productId, variantId, quantity }) => ({
+    url: `/cart/${path}/${productId}/${variantId}`, method, ...(method === "POST" && { body: { quantity } }),
+  }),
+  transformResponse: cartOf,
+  onQueryStarted: storeCart,
 })
 
+export const cartApi = api.injectEndpoints({
+  endpoints: (build) => ({
+    getCart: build.query({ query: () => "/cart", transformResponse: cartOf, providesTags: ["Cart"] }),
+    previewCart: build.query({
+      query: (items) => ({ url: "/cart/preview", method: "POST", body: { items } }), transformResponse: cartOf,
+    }),
+    mergeCart: build.mutation({
+      query: (items) => ({ url: "/cart/merge", method: "POST", body: { items } }),
+      transformResponse: cartOf,
+      onQueryStarted: storeCart,
+    }),
+    addToCart: build.mutation(change("POST", "add")),
+    incrementItem: build.mutation(change("PATCH", "quantity/increment")),
+    decrementItem: build.mutation(change("PATCH", "quantity/decrement")),
+    removeItem: build.mutation(change("DELETE", "remove")),
+  }),
+})
 
-export const addItem = async ({ productId, variantId }) => {
-    const response = await cartApiInstance.post(`/add/${productId}/${variantId}`, {
-        quantity: 1
-    })
-
-    return response.data
-}
-
-export const getCart = async () => {
-    const response = await cartApiInstance.get("/")
-    return response.data
-}
-
-export const incrementCartItemApi = async ({ productId, variantId }) => {
-    const response = await cartApiInstance.patch(`/quantity/increment/${productId}/${variantId}`)
-    return response.data
-}
-
-export const decrementCartItemApi = async ({ productId, variantId }) => {
-    const response = await cartApiInstance.patch(`/quantity/decrement/${productId}/${variantId}`)
-    return response.data
-}
-
-
-export const removeCartItem = async ({ productId, variantId }) => {
-    const response = await cartApiInstance.delete(`/remove/${productId}/${variantId}`)
-    return response.data
-}
-
-export const createCartOrder = async ()=> {
-    const response = await cartApiInstance.post("/payment/create/order")
-    return response.data
-}
-
-export const verifyCartOrder = async ({razorpay_order_id, razorpay_payment_id, razorpay_signature}) => {
-    const response = await cartApiInstance.post("/payment/verify/order", {
-        razorpay_order_id,
-        razorpay_payment_id,
-        razorpay_signature
-    })
-    return response.data
-}
-
-    
+export const {
+  useGetCartQuery, usePreviewCartQuery, useMergeCartMutation, useAddToCartMutation,
+  useIncrementItemMutation, useDecrementItemMutation, useRemoveItemMutation,
+} = cartApi

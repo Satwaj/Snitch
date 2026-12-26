@@ -1,194 +1,124 @@
-import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
+import { useState } from "react";
+import { useDispatch } from "react-redux";
 import { useAuth } from "../../auth/hook/useAuth";
+import { useChangePasswordMutation, useDeleteAddressMutation, useUpdateProfileMutation } from "../../auth/services/auth.api";
+import AddressForm from "../../orders/components/AddressForm";
+import AddressText from "../../orders/components/AddressText";
+import Field from "../../shared/components/Field";
+import { FormError } from "../../shared/components/States";
+import { errorMessage } from "../../shared/lib/format";
+import { showToast } from "../../shared/state/ui.slice";
 
-const Profile = () => {
-  const navigate = useNavigate();
-  const { handleLogout } = useAuth();
-  const user = useSelector((state) => state.auth.user);
+const Section = ({ title, children }) => (
+  <section className="grid gap-6 border-t border-line py-10 lg:grid-cols-[240px_1fr]">
+    <h2 className="text-xl font-bold">{title}</h2>
+    <div className="max-w-2xl">{children}</div>
+  </section>
+);
 
-  const initials = user?.fullname
-    ? user.fullname
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join("")
-    : "U";
+const Details = ({ user }) => {
+  const dispatch = useDispatch();
+  const [updateProfile, { isLoading, error }] = useUpdateProfileMutation();
 
-  const handleLogoutClick = async () => {
-    await handleLogout();
-    navigate("/login");
+  const submit = async (event) => {
+    event.preventDefault();
+    try {
+      await updateProfile(Object.fromEntries(new FormData(event.currentTarget))).unwrap();
+      dispatch(showToast("Details saved"));
+    } catch {
+      // Shown below
+    }
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#fbf9f6] px-4 py-10 selection:bg-[#C9A96E]/30"
-      style={{ fontFamily: "'Inter', sans-serif" }}
-    >
-      <div className="mx-auto max-w-5xl">
-        <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-          <aside
-            className="rounded-[2rem] border p-6"
-            style={{ borderColor: "#e4e2df", backgroundColor: "#fff" }}
-          >
-            <div className="flex items-center gap-4">
-              <div
-                className="flex h-20 w-20 items-center justify-center rounded-[1.75rem] text-2xl font-semibold"
-                style={{ backgroundColor: "#1b1c1a", color: "#fbf9f6" }}
-              >
-                {initials}
-              </div>
-              <div>
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.24em]"
-                  style={{ color: "#7A6E63" }}
-                >
-                  Account
-                </p>
-                <h1
-                  className="mt-1 text-3xl"
-                  style={{
-                    fontFamily: "'Cormorant Garamond', serif",
-                    color: "#1b1c1a",
-                  }}
-                >
-                  {user?.fullname || "Guest"}
-                </h1>
-                <p className="text-sm" style={{ color: "#7A6E63" }}>
-                  {user?.role || "Member"}
-                </p>
-              </div>
-            </div>
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Full name" name="fullname" required minLength={3} maxLength={80} autoComplete="name" defaultValue={user.fullname} />
+      <Field label="Phone" name="contact" type="tel" autoComplete="tel" pattern="\+?[0-9]{10,15}" title="10 to 15 digits, no spaces" defaultValue={user.contact} />
+      <Field label="Email" type="email" value={user.email} disabled hint="Your email is how you sign in, so it cannot be changed here." />
+      <FormError error={error} />
+      <button type="submit" className="btn btn-primary" disabled={isLoading}>Save details</button>
+    </form>
+  );
+};
 
-            <div className="mt-8 space-y-4">
-              <button
-                type="button"
-                onClick={() => navigate("/menu")}
-                className="w-full rounded-full border px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.22em] transition-colors hover:border-[#C9A96E] hover:text-[#C9A96E]"
-                style={{ borderColor: "#e4e2df", color: "#1b1c1a" }}
-              >
-                Continue shopping
-              </button>
+const Password = () => {
+  const dispatch = useDispatch();
+  const [changePassword, { isLoading, error }] = useChangePasswordMutation();
 
-              <button
-                type="button"
-                onClick={handleLogoutClick}
-                className="w-full rounded-full px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.22em] transition-colors"
-                style={{ backgroundColor: "#1b1c1a", color: "#fbf9f6" }}
-              >
-                Log out
-              </button>
-            </div>
-          </aside>
+  const submit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      await changePassword(Object.fromEntries(new FormData(form))).unwrap();
+      form.reset();
+      dispatch(showToast("Password changed"));
+    } catch {
+      // Shown below
+    }
+  };
 
-          <section
-            className="rounded-[2rem] border p-6 md:p-8"
-            style={{
-              borderColor: "#e4e2df",
-              background:
-                "linear-gradient(135deg, rgba(201,169,110,0.08), rgba(255,255,255,1))",
-            }}
-          >
-            <p
-              className="text-[10px] font-semibold uppercase tracking-[0.24em]"
-              style={{ color: "#7A6E63" }}
-            >
-              Manage account
-            </p>
-            <h2
-              className="mt-2 text-4xl"
-              style={{
-                fontFamily: "'Cormorant Garamond', serif",
-                color: "#1b1c1a",
-              }}
-            >
-              Account details
-            </h2>
-            <p
-              className="mt-3 max-w-2xl text-sm leading-relaxed"
-              style={{ color: "#7A6E63" }}
-            >
-              Review your current account information and use the navbar profile
-              menu to move between shopping and account actions.
-            </p>
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" hint="Leave empty if you signed up with Google and have not set one." />
+      <Field label="New password" name="newPassword" type="password" required minLength={6} maxLength={72} autoComplete="new-password" />
+      <FormError error={error} />
+      <button type="submit" className="btn btn-primary" disabled={isLoading}>Change password</button>
+    </form>
+  );
+};
 
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              <div
-                className="rounded-[1.5rem] border p-5"
-                style={{ borderColor: "#e4e2df", backgroundColor: "#fff" }}
-              >
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.22em]"
-                  style={{ color: "#7A6E63" }}
-                >
-                  Email
-                </p>
-                <p
-                  className="mt-2 text-sm font-medium"
-                  style={{ color: "#1b1c1a" }}
-                >
-                  {user?.email || "Not available"}
-                </p>
-              </div>
+const Addresses = ({ addresses }) => {
+  const dispatch = useDispatch();
+  const [deleteAddress, { isLoading }] = useDeleteAddressMutation();
+  // An address id, "new", or null
+  const [editing, setEditing] = useState(null);
 
-              <div
-                className="rounded-[1.5rem] border p-5"
-                style={{ borderColor: "#e4e2df", backgroundColor: "#fff" }}
-              >
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.22em]"
-                  style={{ color: "#7A6E63" }}
-                >
-                  Contact
-                </p>
-                <p
-                  className="mt-2 text-sm font-medium"
-                  style={{ color: "#1b1c1a" }}
-                >
-                  {user?.contact || "Not available"}
-                </p>
-              </div>
+  const remove = async (address) => {
+    if (!window.confirm(`Delete the address for ${address.fullname}, ${address.line1}?`)) return;
+    try {
+      await deleteAddress(address._id).unwrap();
+      dispatch(showToast("Address deleted"));
+    } catch (error) {
+      dispatch(showToast(errorMessage(error), "error"));
+    }
+  };
 
-              <div
-                className="rounded-[1.5rem] border p-5"
-                style={{ borderColor: "#e4e2df", backgroundColor: "#fff" }}
-              >
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.22em]"
-                  style={{ color: "#7A6E63" }}
-                >
-                  Role
-                </p>
-                <p
-                  className="mt-2 text-sm font-medium"
-                  style={{ color: "#1b1c1a" }}
-                >
-                  {user?.role || "Member"}
-                </p>
-              </div>
+  const close = () => setEditing(null);
+  const saved = () => { close(); dispatch(showToast("Address saved")); };
 
-              <div
-                className="rounded-[1.5rem] border p-5"
-                style={{ borderColor: "#e4e2df", backgroundColor: "#fff" }}
-              >
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.22em]"
-                  style={{ color: "#7A6E63" }}
-                >
-                  Status
-                </p>
-                <p
-                  className="mt-2 text-sm font-medium"
-                  style={{ color: "#1b1c1a" }}
-                >
-                  Active session
-                </p>
-              </div>
-            </div>
-          </section>
+  return (
+    <div className="space-y-4">
+      {addresses.map((address) => editing === address._id ? (
+        <AddressForm key={address._id} address={address} onSaved={saved} onCancel={close} />
+      ) : (
+        <div key={address._id} className="flex justify-between gap-4 border border-line bg-white p-5">
+          <div>
+            <AddressText address={address} />
+            {address.isDefault && <p className="mt-2 text-sm font-semibold text-success">Default address</p>}
+          </div>
+          <div className="flex flex-col items-end gap-3 text-sm">
+            <button type="button" className="link" onClick={() => setEditing(address._id)}>Edit</button>
+            <button type="button" className="link" disabled={isLoading} onClick={() => remove(address)}>Delete</button>
+          </div>
         </div>
-      </div>
+      ))}
+      {editing === "new"
+        ? <AddressForm onSaved={saved} onCancel={close} />
+        : <button type="button" className="btn btn-outline" onClick={() => setEditing("new")}>Add an address</button>}
+    </div>
+  );
+};
+
+const Profile = () => {
+  const { user } = useAuth();
+
+  return (
+    <div className="page">
+      <title>Account | Snitch</title>
+      <h1 className="title mb-10">Account</h1>
+      <Section title="Your details"><Details user={user} /></Section>
+      <Section title="Addresses"><Addresses addresses={user.addresses} /></Section>
+      <Section title="Password"><Password /></Section>
     </div>
   );
 };

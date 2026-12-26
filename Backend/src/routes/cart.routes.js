@@ -1,80 +1,23 @@
 import express from "express";
-import {authenticateSeller,authenticateUser} from "../middlewares/auth.middleware.js"
-import { validateAddToCart,validateIncrementCartItemQuantity,validateDecrementCartItemQuantity } from "../validators/cart.validator.js";
-import { addToCart,getCart,incrementCartItemQuantity,decrementCartItemQuantity,removeFromCart,createOrderController,verifyOrderController } from "../controllers/cart.controller.js";
+import { authenticateUser } from "../middlewares/auth.middleware.js"
+import { validateAddToCart, validateCartItem, validateCartLines } from "../validators/cart.validator.js";
+import {
+    addToCart, getCart, previewCart, mergeCart, incrementCartItemQuantity, decrementCartItemQuantity, removeFromCart
+} from "../controllers/cart.controller.js";
 
-
-
+/** /api/cart - every route returns the updated cart */
 const router = express.Router()
 
-/**
- * @route POST /api/cart/add/:productId/:variantId
- * @desc Add item to cart
- * @access Private
- * @argument productId - ID of the product to add
- * @argument variantId - ID of the variant to add
- * @argument quantity - Quantity of the item to add (optional, default: 1)
- */
+// Public: prices the cart of a visitor who has not signed in
+router.post("/preview", validateCartLines, previewCart)
 
+router.use(authenticateUser)
 
+router.get("/", getCart)
+router.post("/merge", validateCartLines, mergeCart)
+router.post("/add/:productId/:variantId", validateAddToCart, addToCart)
+router.patch("/quantity/increment/:productId/:variantId", validateCartItem, incrementCartItemQuantity)
+router.patch("/quantity/decrement/:productId/:variantId", validateCartItem, decrementCartItemQuantity)
+router.delete("/remove/:productId/:variantId", validateCartItem, removeFromCart)
 
-router.post("/add/:productId/:variantId",authenticateUser, validateAddToCart, addToCart)
-
-/**
- * @route GET /api/cart
- * @desc Get user's cart
- * @access Private
- */
-
-router.get("/",authenticateUser, getCart)
-
-
-
-
-
-
-/**
- * @route PATCH /api/cart/quantity/increment/:productId/:variantId
- * @desc Increment item quantity in cart by one
- * @access Private
- * @argument productId - ID of the product to update
- * @argument variantId - ID of the variant to update
- */
-
-router.patch("/quantity/increment/:productId/:variantId",authenticateUser,validateIncrementCartItemQuantity, incrementCartItemQuantity)
-
-/**
- * @route PATCH /api/cart/quantity/decrement/:productId/:variantId
- * @desc Decrement item quantity in cart by one
- * @access Private
- * @argument productId - ID of the product to update
- * @argument variantId - ID of the variant to update
- */
-router.patch("/quantity/decrement/:productId/:variantId",authenticateUser,validateDecrementCartItemQuantity, decrementCartItemQuantity)
-
-
-/**
- * @route DELETE /api/cart/remove/:productId/:variantId
- * @desc Remove item from cart
- * @access Private
- * @argument productId - ID of the product to remove
- * @argument variantId - ID of the variant to remove
- */
-
-router.delete("/remove/:productId/:variantId",authenticateUser,validateIncrementCartItemQuantity, removeFromCart)
-
-/**
- * @route POST /api/cart/payment/create/order
- */
-
-router.post("/payment/create/order",authenticateUser, createOrderController)
-
-/**
- * @route POST /api/cart/payment/verify/order
- * @desc Verify the payment for the order
- * @access Private
- */
-
-router.post("/payment/verify/order", authenticateUser, verifyOrderController)
-
-export default router;  
+export default router;

@@ -1,34 +1,30 @@
 import { Router } from 'express';
-import { validateRegisterUser,validateLoginUser } from '../validators/auth.validator.js';
-import { register,login, googleCallback,getMe,logout} from '../controllers/auth.controller.js'
-import { authenticateUser } from '../middlewares/auth.middleware.js';
 import passport from "passport";
-import {config} from "../config/config.js"
-
-
+import { config } from "../config/config.js"
+import { validateRegisterUser, validateLoginUser, validateUpdateProfile, validateChangePassword } from '../validators/auth.validator.js';
+import { register, login, googleCallback, getMe, logout, updateMe, changePassword } from '../controllers/auth.controller.js'
+import { authenticateUser } from '../middlewares/auth.middleware.js';
+import { authLimiter } from '../middlewares/rate-limit.middleware.js';
 
 const router = Router();
 
-router.post('/register', validateRegisterUser, register);
+router.post('/register', authLimiter, validateRegisterUser, register);
+router.post('/login', authLimiter, validateLoginUser, login)
+router.post("/logout", logout)
 
-router.post('/login',validateLoginUser, login)
-
-router.get("/me",authenticateUser, getMe)
-
-
-router.post("/logout", authenticateUser, logout)
+router.get("/me", authenticateUser, getMe)
+router.patch("/me", authenticateUser, validateUpdateProfile, updateMe)
+router.post("/change-password", authLimiter, authenticateUser, validateChangePassword, changePassword)
 
 // /api/auth/google
-router.get("/google",
-    passport.authenticate("google", { scope: [ "profile", "email" ],session: false, }))
+router.get("/google", passport.authenticate("google", { scope: [ "profile", "email" ], session: false }))
 
 router.get("/google/callback",
-    passport.authenticate("google", { 
+    passport.authenticate("google", {
         session: false,
-        failureRedirect: `${process.env.CLIENT_URL || "http://localhost:5173"}/login`
-     },),
+        failureRedirect: `${config.CLIENT_URL}/login?error=google`
+    }),
     googleCallback,
 )
 
-  
 export default router;

@@ -1,509 +1,205 @@
-import { useEffect, useState, useMemo } from "react";
-import { useParams, Link, useNavigate } from "react-router";
-import { useProduct } from "../hooks/useProduct";
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Share2 } from "lucide-react";
 import { useCart } from "../../cart/hook/useCart";
+import Quantity from "../../shared/components/Quantity";
+import Stars from "../../shared/components/Stars";
+import { EmptyState, ErrorState, PageLoader } from "../../shared/components/States";
+import { plural } from "../../shared/lib/format";
+import { rememberProduct } from "../../shared/lib/recent";
+import { setCartOpen, showToast } from "../../shared/state/ui.slice";
+import Gallery from "../components/Gallery";
+import Price from "../components/Price";
+import { ProductRail } from "../components/ProductCard";
+import RecentlyViewed from "../components/RecentlyViewed";
+import Reviews from "../components/Reviews";
+import WishlistButton from "../components/WishlistButton";
+import { useGetProductQuery, useGetProductsQuery } from "../services/product.api";
+
+const MAX_QUANTITY = 20;
+
+const attributesOf = (variant) => variant?.attributes || {};
+
+/** { Size: ["S", "M"], Colour: ["Black"] } across all variants. */
+const optionsOf = (variants) => {
+  const options = {};
+  for (const variant of variants) {
+    for (const [name, value] of Object.entries(attributesOf(variant))) {
+      options[name] ??= [];
+      if (!options[name].includes(value)) options[name].push(value);
+    }
+  }
+  return options;
+};
+
+/** The variant with this option changed, keeping as many other choices as possible. */
+const variantWith = (variants, current, name, value) => {
+  const score = (variant) => Object.entries(attributesOf(current))
+    .filter(([key, chosen]) => key !== name && attributesOf(variant)[key] === chosen).length + (variant.stock > 0 ? 0.5 : 0);
+
+  return variants
+    .filter((variant) => attributesOf(variant)[name] === value)
+    .sort((a, b) => score(b) - score(a))[0];
+};
+
+const Related = ({ product }) => {
+  const { data } = useGetProductsQuery({ category: product.category, limit: 9 });
+  const products = data?.products.filter((other) => other._id !== product._id) ?? [];
+
+  return products.length > 0 && (
+    <ProductRail title="More like this" products={products} />
+  );
+};
+
+const ProductView = ({ product, isPreview }) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { add, isUpdating } = useCart();
+  const [variantId, setVariantId] = useState(null);
+  const [quantity, setQuantity] = useState(1);
+
+  const { variants } = product;
+  const variant = variants.find((option) => option._id === variantId) || variants.find((option) => option.stock > 0) || variants[0];
+  const stock = variant?.stock ?? 0;
+  const images = variant?.images?.length ? variant.images : product.images.length ? product.images : [{ url: "" }];
+  const amount = Math.min(quantity, Math.max(stock, 1));
+
+  const choose = (name, value) => {
+    setVariantId(variantWith(variants, variant, name, value)._id);
+    setQuantity(1);
+  };
+
+  const buyNow = async () => {
+    if (await add({ productId: product._id, variantId: variant._id, quantity: amount })) {
+      dispatch(setCartOpen(false));
+      navigate("/checkout");
+    }
+  };
+
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: product.title, url: location.href });
+      else {
+        await navigator.clipboard.writeText(location.href);
+        dispatch(showToast("Link copied"));
+      }
+    } catch {
+      // Closing the share sheet also ends up here
+    }
+  };
+
+  return (
+    <div className="page grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
+      <Gallery key={images[0].url} images={images} title={product.title} path={`/product/${product._id}`} />
+
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        {product.category && <Link to={`/menu?category=${product.category}`} className="link text-sm">{product.category}</Link>}
+        <div className="mt-3 flex items-start justify-between gap-4">
+          <h1 className="text-4xl font-extrabold md:text-6xl">{product.title}</h1>
+          <div className="flex shrink-0">
+            <WishlistButton product={product} />
+            <button type="button" className="icon-btn" aria-label="Share" onClick={share}><Share2 size={20} /></button>
+          </div>
+        </div>
+
+        <Price
+          price={variant?.price?.amount ? variant.price : product.price}
+          compareAtAmount={product.compareAtAmount} className="mt-4 text-xl"
+        />
+        {product.rating?.count > 0 && (
+          <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm">
+            <Stars value={product.rating.average} /> <span className="link">{plural(product.rating.count, "review")}</span>
+          </a>
+        )}
+
+        <div className="mt-8 space-y-6">
+          {Object.entries(optionsOf(variants)).map(([name, values]) => (
+            <fieldset key={name}>
+              <legend className="mb-3 text-sm font-semibold">{name}</legend>
+              <div className="flex flex-wrap gap-2">
+                {values.map((value) => {
+                  const match = variantWith(variants, variant, name, value);
+                  return (
+                    <button
+                      key={value} type="button" aria-pressed={attributesOf(variant)[name] === value}
+                      className={`option ${match.stock === 0 ? "text-concrete line-through" : ""}`}
+                      aria-label={match.stock === 0 ? `${value}, sold out` : value}
+                      onClick={() => choose(name, value)}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+
+        <p className={`mt-6 text-sm font-semibold ${stock === 0 ? "text-danger" : stock <= 5 ? "text-bronze" : "text-success"}`} aria-live="polite">
+          {stock === 0 ? "Sold out" : stock <= 5 ? `Only ${stock} left` : "In stock"}
+        </p>
+
+        <div className="mt-4 flex gap-3">
+          <Quantity
+            value={amount} max={Math.min(stock, MAX_QUANTITY)} label={product.title}
+            onDecrease={() => setQuantity(amount - 1)} onIncrease={() => setQuantity(amount + 1)}
+          />
+          <button
+            type="button" className="btn btn-primary flex-1" disabled={stock === 0 || isUpdating || isPreview}
+            onClick={() => add({ productId: product._id, variantId: variant._id, quantity: amount })}
+          >
+            {stock === 0 ? "Sold out" : "Add to cart"}
+          </button>
+        </div>
+        <button type="button" className="btn btn-outline mt-3 w-full" disabled={stock === 0 || isUpdating || isPreview} onClick={buyNow}>
+          Buy now
+        </button>
+
+        {product.description
+          ? <p className="mt-8 leading-relaxed whitespace-pre-line">{product.description}</p>
+          : <div className="skeleton mt-8 h-20" />}
+        <p className="mt-6 border-t border-line pt-6 text-sm text-concrete">
+          Returns within 14 days of delivery. <Link to="/delivery-and-returns" className="link">Delivery and returns</Link>
+        </p>
+      </div>
+    </div>
+  );
+};
 
 const ProductDetail = () => {
   const { productId } = useParams();
-  const [product, setProduct] = useState(null);
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedAttributes, setSelectedAttributes] = useState({});
-  const [notice, setNotice] = useState(null);
-  const navigate = useNavigate();
-  const { handleGetProductById } = useProduct();
-  const { handleAddItem, handleGetCart } = useCart();
-
-  async function fetchProductDetails() {
-    try {
-      const data = await handleGetProductById(productId);
-      // Handle both cases depending on how API is structured
-      setProduct(data?.product || data);
-    } catch (error) {
-      console.error("Failed to fetch product details", error);
-    }
-  }
+  const { state } = useLocation();
+  const { currentData, error, refetch } = useGetProductQuery(productId);
+  // The card already had the photo, title and price, so the page can appear before the request finishes
+  const product = currentData || (state?.product?._id === productId ? state.product : null);
 
   useEffect(() => {
-    fetchProductDetails();
-  }, [productId]);
+    if (currentData) rememberProduct(currentData);
+  }, [currentData]);
 
-  useEffect(() => {
-    if (product?.variants?.length > 0) {
-      setSelectedAttributes(product.variants[0].attributes || {});
-    }
-  }, [product]);
-
-  const activeVariant = useMemo(() => {
-    if (!product?.variants || product.variants.length === 0) return null;
-    const found = product.variants.find((v) => {
-      if (!v.attributes) return false;
-      const vKeys = Object.keys(v.attributes);
-      const sKeys = Object.keys(selectedAttributes);
-      const isMatch = vKeys.every(
-        (k) => v.attributes[k] === selectedAttributes[k],
-      );
-      // If they don't have exactly the same keys, they shouldn't perfectly match,
-      // but we might only care about matching what's available.
-      return vKeys.length === sKeys.length && isMatch;
-    });
-    return found || product.variants[0];
-  }, [product, selectedAttributes]);
-
-  console.log({ product, activeVariant });
-
-  const availableAttributes = useMemo(() => {
-    if (!product?.variants) return {};
-    const attrs = {};
-    product.variants.forEach((variant) => {
-      if (variant.attributes) {
-        Object.entries(variant.attributes).forEach(([key, value]) => {
-          if (!attrs[key]) attrs[key] = new Set();
-          attrs[key].add(value);
-        });
-      }
-    });
-    Object.keys(attrs).forEach((key) => {
-      attrs[key] = Array.from(attrs[key]);
-    });
-    return attrs;
-  }, [product]);
-
-  useEffect(() => {
-    setSelectedImage(0);
-  }, [activeVariant]);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-
-    const timer = window.setTimeout(() => setNotice(null), 2400);
-
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-
-  const showNotice = (message, type = "success") => {
-    setNotice({ message, type });
-  };
-
-  const handleAttributeChange = (attrName, value) => {
-    const newAttrs = { ...selectedAttributes, [attrName]: value };
-
-    // Find if an exact match exists for this combination
-    const exactMatch = product.variants.find((v) => {
-      const vAttrs = v.attributes || {};
-      return (
-        Object.keys(newAttrs).every((k) => newAttrs[k] === vAttrs[k]) &&
-        Object.keys(vAttrs).every((k) => newAttrs[k] === vAttrs[k])
-      );
-    });
-
-    if (exactMatch) {
-      setSelectedAttributes(exactMatch.attributes);
-    } else {
-      // Find any variant that has this newly selected attribute to fallback nicely
-      const fallbackVariant = product.variants.find(
-        (v) => v.attributes && v.attributes[attrName] === value,
-      );
-      if (fallbackVariant) {
-        setSelectedAttributes(fallbackVariant.attributes);
-      } else {
-        setSelectedAttributes(newAttrs);
-      }
-    }
-  };
-
-  if (!product) {
+  if (error?.status === 404 || error?.status === 400) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center selection:bg-[#C9A96E]/30"
-        style={{ backgroundColor: "#fbf9f6" }}
-      >
-        <p
-          style={{ fontFamily: "'Inter', sans-serif", color: "#B5ADA3" }}
-          className="text-[10px] uppercase tracking-[0.2em] font-medium animate-pulse"
-        >
-          Retrieving piece...
-        </p>
+      <div className="page">
+        <title>Product not found | Snitch</title>
+        <EmptyState title="This product is no longer available" action={<Link to="/menu" className="btn btn-primary">Shop everything</Link>} />
       </div>
     );
   }
-
-  console.log(product);
-
-  // Fallbacks
-  const displayImages =
-    activeVariant?.images && activeVariant.images.length > 0
-      ? activeVariant.images
-      : product.images && product.images.length > 0
-        ? product.images
-        : [{ url: "/snitch_editorial_warm.png" }];
-
-  const displayPrice = activeVariant?.price?.amount
-    ? activeVariant.price
-    : product.price;
+  if (error && !product) return <div className="page"><ErrorState error={error} onRetry={refetch} /></div>;
+  if (!product) return <PageLoader />;
 
   return (
     <>
-      {/* Google Fonts */}
-      <link
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap"
-        rel="stylesheet"
-      />
-
-      <div
-        className="min-h-screen selection:bg-[#C9A96E]/30 pb-24"
-        style={{
-          backgroundColor: "#fbf9f6",
-          fontFamily: "'Inter', sans-serif",
-        }}
-      >
-        {notice && (
-          <div className="fixed right-6 top-6 z-50 w-[min(92vw,20rem)]">
-            <div
-              className="border px-4 py-3 shadow-lg backdrop-blur-sm"
-              role="status"
-              aria-live="polite"
-              style={{
-                backgroundColor:
-                  notice.type === "error"
-                    ? "rgba(255, 247, 245, 0.96)"
-                    : "rgba(251, 249, 246, 0.96)",
-                borderColor: notice.type === "error" ? "#f0b4aa" : "#d0c5b5",
-                color: "#1b1c1a",
-              }}
-            >
-              <p
-                className="text-[10px] uppercase tracking-[0.24em] font-medium"
-                style={{
-                  color: notice.type === "error" ? "#ba1a1a" : "#7A6E63",
-                }}
-              >
-                {notice.type === "error"
-                  ? "Cart update failed"
-                  : "Added to cart"}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed">{notice.message}</p>
-            </div>
-          </div>
-        )}
-
-        <div className="max-w-7xl mx-auto px-8 lg:px-16 xl:px-24 pt-12 lg:pt-20">
-          <div className="flex flex-col lg:flex-row gap-12 lg:gap-24 items-start">
-            {/* ── LEFT: Image Gallery ── */}
-            <div className="w-full lg:w-[70%] flex flex-col-reverse md:flex-row gap-4 lg:gap-6">
-              {/* Thumbnails (Vertical on Desktop, Horizontal on Mobile) */}
-              {displayImages.length > 1 && (
-                <div className="flex flex-row md:flex-col gap-4 overflow-x-auto md:overflow-y-auto pb-2 md:pb-0 scrollbar-hide w-full md:w-20 lg:w-24 shrink-0 md:max-h-[calc(100vh-200px)]">
-                  {displayImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setSelectedImage(idx)}
-                      className={`shrink-0 w-20 md:w-full aspect-4/5 overflow-hidden transition-all duration-300 ${selectedImage === idx ? "opacity-100 ring-1 ring-[#C9A96E] ring-offset-2" : "opacity-50 hover:opacity-100"}`}
-                      style={{
-                        backgroundColor: "#f5f3f0",
-                        "--tw-ring-offset-color": "#fbf9f6",
-                      }}
-                    >
-                      <img
-                        src={img.url}
-                        alt={`View ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Main Image */}
-              <div
-                className="relative w-full aspect-4/5 overflow-hidden group"
-                style={{ backgroundColor: "#f5f3f0" }}
-              >
-                <img
-                  src={
-                    displayImages[selectedImage]?.url || displayImages[0].url
-                  }
-                  alt={product.title}
-                  className="w-full h-full object-cover transition-opacity duration-500"
-                />
-                {displayImages.length > 1 && (
-                  <>
-                    <button
-                      onClick={() =>
-                        setSelectedImage((prev) =>
-                          prev === 0 ? displayImages.length - 1 : prev - 1,
-                        )
-                      }
-                      className="absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border"
-                      style={{
-                        backgroundColor: "rgba(251,249,246,0.8)",
-                        borderColor: "#e4e2df",
-                        color: "#1b1c1a",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.backgroundColor = "#fbf9f6")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.backgroundColor =
-                          "rgba(251,249,246,0.8)")
-                      }
-                      aria-label="Previous image"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="1.2"
-                          d="M15 19l-7-7 7-7"
-                        />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() =>
-                        setSelectedImage((prev) =>
-                          prev === displayImages.length - 1 ? 0 : prev + 1,
-                        )
-                      }
-                      className="absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border"
-                      style={{
-                        backgroundColor: "rgba(251,249,246,0.8)",
-                        borderColor: "#e4e2df",
-                        color: "#1b1c1a",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.backgroundColor = "#fbf9f6")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.backgroundColor =
-                          "rgba(251,249,246,0.8)")
-                      }
-                      aria-label="Next image"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="1.2"
-                          d="M9 5l7 7-7 7"
-                        />
-                      </svg>
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* ── RIGHT: Product Details ── */}
-            <div className="w-full lg:w-[30%] lg:sticky lg:top-24 flex flex-col pt-4">
-              <h1
-                className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] mb-6"
-                style={{
-                  fontFamily: "'Cormorant Garamond', serif",
-                  color: "#1b1c1a",
-                }}
-              >
-                {product.title}
-              </h1>
-
-              <div className="mb-8">
-                <span
-                  className="text-sm uppercase tracking-[0.2em] font-medium"
-                  style={{ color: "#1b1c1a" }}
-                >
-                  {displayPrice?.currency}{" "}
-                  {displayPrice?.amount?.toLocaleString()}
-                </span>
-              </div>
-
-              <div
-                className="h-px w-full mb-8"
-                style={{ backgroundColor: "#e4e2df" }}
-              />
-
-              {/* Options/Variants */}
-              {Object.entries(availableAttributes).map(([attrName, values]) => (
-                <div key={attrName} className="mb-6">
-                  <h3
-                    className="text-[10px] uppercase tracking-[0.24em] font-medium mb-3"
-                    style={{ color: "#C9A96E" }}
-                  >
-                    {attrName}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {values.map((val) => {
-                      const isSelected = selectedAttributes[attrName] === val;
-                      return (
-                        <button
-                          key={val}
-                          onClick={() => handleAttributeChange(attrName, val)}
-                          className={`px-4 py-2 text-[11px] uppercase tracking-[0.15em] font-medium transition-all duration-300 border ${isSelected ? "border-[#1b1c1a] bg-[#1b1c1a] text-[#fbf9f6]" : "border-[#d0c5b5] text-[#1b1c1a] hover:border-[#1b1c1a]"}`}
-                          style={
-                            isSelected ? {} : { backgroundColor: "transparent" }
-                          }
-                        >
-                          {val}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-
-              {/* Stock Information */}
-              {activeVariant && activeVariant.stock !== undefined && (
-                <div className="mb-6">
-                  <span
-                    className={`text-[10px] uppercase tracking-[0.2em] font-medium ${activeVariant.stock > 0 ? "text-green-700" : "text-red-700"}`}
-                  >
-                    {activeVariant.stock > 0
-                      ? `${activeVariant.stock} in stock`
-                      : "Out of stock"}
-                  </span>
-                </div>
-              )}
-
-              <div className="mb-12">
-                <h3
-                  className="text-[10px] uppercase tracking-[0.24em] font-medium mb-4"
-                  style={{ color: "#C9A96E" }}
-                >
-                  The Details
-                </h3>
-                <p
-                  className="text-sm leading-relaxed"
-                  style={{ color: "#7A6E63" }}
-                >
-                  {product.description}
-                </p>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-col gap-4 mt-auto">
-                <button
-                  className="w-full py-4 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300"
-                  style={{
-                    backgroundColor: "#1b1c1a",
-                    color: "#fbf9f6",
-                    fontFamily: "'Inter', sans-serif",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = "#C9A96E";
-                    e.currentTarget.style.color = "#1b1c1a";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "#1b1c1a";
-                    e.currentTarget.style.color = "#fbf9f6";
-                  }}
-                  onClick={async () => {
-                    if (activeVariant?._id) {
-                      const result = await handleAddItem({
-                        productId: product._id,
-                        variantId: activeVariant._id,
-                      });
-
-                      if (result) {
-                        showNotice(
-                          `${product.title} was added to your cart.`,
-                          "success",
-                        );
-                      } else {
-                        showNotice(
-                          "The item was added locally, but the server request could not be confirmed.",
-                          "error",
-                        );
-                      }
-
-                      void handleGetCart();
-                    }
-                  }}
-                >
-                  Add to Cart
-                </button>
-
-                <button
-                  className="w-full py-4 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300 border"
-                  style={{
-                    backgroundColor: "transparent",
-                    borderColor: "#d0c5b5",
-                    color: "#1b1c1a",
-                    fontFamily: "'Inter', sans-serif",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = "#C9A96E";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "#d0c5b5";
-                  }}
-                  
-                  
-                  onClick={() => {
-                    if (activeVariant?._id) {
-                      void handleAddItem(
-                        {
-                          productId: product._id,
-                          variantId: activeVariant._id, 
-                        },
-                      ).then((result) => {
-                        if (result) {
-                          showNotice(
-                            `${product.title} was added to your cart.`,
-                            "success",
-                          );
-                          navigate("/cart");
-                        } else {
-                          showNotice(
-                            "The item was added locally, but the server request could not be confirmed.",
-                            "error"
-                          );
-                        }
-                      });
-                    }
-                  }}
-                >
-                  Buy Now
-                </button>
-              </div>
-
-              {/* Extra elegant details */}
-              <div
-                className="mt-14 space-y-4 text-[10px] uppercase tracking-widest"
-                style={{ color: "#B5ADA3" }}
-              >
-                <div
-                  className="flex justify-between border-b pb-3"
-                  style={{ borderColor: "#e4e2df" }}
-                >
-                  <span>Shipping</span>
-                  <span>Complimentary over INR 15,000</span>
-                </div>
-                <div
-                  className="flex justify-between border-b pb-3"
-                  style={{ borderColor: "#e4e2df" }}
-                >
-                  <span>Returns</span>
-                  <span>Within 14 days of delivery</span>
-                </div>
-                <div
-                  className="flex justify-between border-b pb-3"
-                  style={{ borderColor: "#e4e2df" }}
-                >
-                  <span>Authenticity</span>
-                  <span>100% Guaranteed</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <title>{`${product.title} | Snitch`}</title>
+      <ProductView key={productId} product={product} isPreview={!currentData} />
+      {currentData && (
+        <>
+          <Reviews key={`reviews-${productId}`} product={currentData} />
+          <Related product={currentData} />
+          <RecentlyViewed key={`recent-${productId}`} exceptId={productId} />
+        </>
+      )}
     </>
   );
 };

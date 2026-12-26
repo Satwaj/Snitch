@@ -1,40 +1,35 @@
-import {body , validationResult} from 'express-validator';
+import { body } from 'express-validator'
+import { validateRequest } from './validate.js'
 
+const contact = () => body("contact")
+    .optional({ values: "falsy" })
+    .isMobilePhone().withMessage("Invalid contact number")
+    .isLength({ min: 10, max: 15 }).withMessage("Contact number must be between 10 and 15 digits")
 
-function validateRequest(req,res,next){
-
-  const errors = validationResult(req)
-
-  if(!errors.isEmpty()){
-    return res.status(400).json({errors: errors.array()})
-  }
-
-  next()
-}
+const fullname = () => body("fullname")
+    .isString().trim()
+    .isLength({ min: 3, max: 80 }).withMessage("Full name must be between 3 and 80 characters")
 
 export const validateRegisterUser = [
-    body("email")
-        .isEmail().withMessage("Invalid email format"),
-    body("contact")
-        .optional()
-        .isMobilePhone().withMessage("Invalid contact number")
-        .isLength({ min: 10, max: 15 }).withMessage("Contact number must be between 10 and 15 digits"),
-    body("password")
-        .isLength({ min: 6 }).withMessage("Password must be at least 6 characters long"),
-    body("fullname")
-        .notEmpty().withMessage("Full name is required")
-        .isLength({ min: 3 }).withMessage("Full name must be at least 3 characters long"),
-    body("isSeller")
-        .isBoolean().withMessage("isSeller must be a boolean value"),
-
+    body("email").isString().trim().isEmail().withMessage("Invalid email format"),
+    contact(),
+    body("password").isString().isLength({ min: 6, max: 72 }).withMessage("Password must be between 6 and 72 characters"),
+    fullname(),
+    // toBoolean matters: the string "false" is truthy and used to create sellers
+    body("isSeller").optional().isBoolean().withMessage("isSeller must be a boolean value").toBoolean(true),
     validateRequest
 ]
 
-
 export const validateLoginUser = [
-    body("email")
-        .isEmail().withMessage("Invalid email format"),
-    body("password")
-        .isLength({ min: 6 }).withMessage("Password must be at least 6 characters long"),
+    body("email").isString().trim().isEmail().withMessage("Invalid email format"),
+    body("password").isString().notEmpty().withMessage("Password is required"),
+    validateRequest
+]
+
+export const validateUpdateProfile = [ fullname(), contact(), validateRequest ]
+
+export const validateChangePassword = [
+    body("currentPassword").optional().isString(),
+    body("newPassword").isString().isLength({ min: 6, max: 72 }).withMessage("New password must be between 6 and 72 characters"),
     validateRequest
 ]

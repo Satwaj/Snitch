@@ -1,15 +1,22 @@
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "../features/auth/state/auth.slice"
-import productReducer from "../features/products/state/product.slice"
-import cartReducer from "../features/cart/state/cart.slice"
+import { api } from "./api"
+import uiReducer from "../features/shared/state/ui.slice"
+import guestCartReducer, { GUEST_CART_KEY } from "../features/cart/state/cart.slice"
+import { writeStored } from "../features/shared/lib/storage"
 
- export const store = configureStore({
+export const store = configureStore({
+  reducer: {
+    [api.reducerPath]: api.reducer,
+    ui: uiReducer,
+    guestCart: guestCartReducer,
+  },
+  middleware: (getDefault) => getDefault().concat(api.middleware),
+})
 
-  reducer:{
-
-    auth:authReducer,
-    product:productReducer,
-    cart:cartReducer
-   
-  }
+let savedCart = store.getState().guestCart
+store.subscribe(() => {
+  const { guestCart } = store.getState()
+  if (guestCart === savedCart) return
+  savedCart = guestCart
+  writeStored(GUEST_CART_KEY, guestCart)
 })

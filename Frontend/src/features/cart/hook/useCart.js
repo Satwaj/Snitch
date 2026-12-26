@@ -1,172 +1,62 @@
-import { useCallback, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux"
+import { useAuth } from "../../auth/hook/useAuth"
+import { errorMessage } from "../../shared/lib/format"
+import { setCartOpen, showToast } from "../../shared/state/ui.slice"
+import { changeGuestLine, removeGuestLine } from "../state/cart.slice"
 import {
-    addItem as addItemToCart,
-    setCartSummary,
-    decrementCartItem,
-    incrementCartItem,
-    removeItem,
-    setItems,
-} from "../state/cart.slice.js";
-import {
-    addItem as addItemApi,
-    getCart,
-    incrementCartItemApi,
-    decrementCartItemApi,
-    removeCartItem,
-    createCartOrder,
-    verifyCartOrder
-} from "../services/cart.api.js";
+  useAddToCartMutation, useDecrementItemMutation, useGetCartQuery,
+  useIncrementItemMutation, usePreviewCartQuery, useRemoveItemMutation,
+} from "../services/cart.api"
 
-const CART_STORAGE_KEY = "snitch_cart_items";
+const EMPTY = { items: [], count: 0, subtotal: 0, savings: 0, shipping: 0, total: 0, currency: "INR", freeShippingAbove: null }
 
-const readCachedCart = () => {
-    if (typeof window === "undefined") {
-        return [];
-    }
-
-    try {
-        const cachedCart = window.localStorage.getItem(CART_STORAGE_KEY);
-        return cachedCart ? JSON.parse(cachedCart) : [];
-    } catch {
-        return [];
-    }
-};
-
-const writeCachedCart = (items) => {
-    if (typeof window === "undefined") {
-        return;
-    }
-
-    try {
-        window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-        // Ignore storage failures and keep the in-memory cart usable.
-    }
-};
-
-
+/** One cart for signed-in customers (server) and visitors (browser), with the same shape and actions. */
 export const useCart = () => {
+  const dispatch = useDispatch()
+  const { user, isLoading: isUserLoading } = useAuth()
+  const lines = useSelector((state) => state.guestCart)
 
-    const dispatch = useDispatch();
-    const cartItems = useSelector((state) => state.cart.items);
-    const productDetails = useSelector((state) => state.product.productDetails);
+  const account = useGetCartQuery(undefined, { skip: !user })
+  const guest = usePreviewCartQuery(lines, { skip: isUserLoading || Boolean(user) || lines.length === 0 })
+  const source = user ? account : guest
+  const isEmptyGuest = !isUserLoading && !user && lines.length === 0
+  const cart = isEmptyGuest ? EMPTY : source.data
 
-    useEffect(() => {
-        writeCachedCart(cartItems);
-    }, [cartItems]);
+  const [addToCart, adding] = useAddToCartMutation()
+  const [incrementItem, incrementing] = useIncrementItemMutation()
+  const [decrementItem, decrementing] = useDecrementItemMutation()
+  const [removeItem, removing] = useRemoveItemMutation()
 
-    const handleGetCart = useCallback(async () => {
-        try {
-            const data = await getCart();
-            const cart = data?.cart ?? {};
-            const items = cart?.items ?? [];
-            dispatch(setItems(items));
-            dispatch(
-                setCartSummary({
-                    totalPrice: cart?.totalPrice ?? null,
-                    currency: cart?.currency ?? null,
-                }),
-            );
-            return items;
-        } catch {
-            const cachedItems = readCachedCart();
-            dispatch(setItems(cachedItems));
-            dispatch(setCartSummary({ totalPrice: null, currency: null }));
-            return cachedItems;
-        }
-    }, [dispatch]);
-
-    const handleAddItem = useCallback(
-        async ({ productId, variantId, quantity = 1 }) => {
-            const productSnapshot =
-                productDetails?._id?.toString() === productId?.toString()
-                    ? productDetails
-                    : null;
-            const variantSnapshot =
-                productSnapshot?.variants?.find(
-                    (variant) => variant?._id?.toString() === variantId?.toString(),
-                ) ?? null;
-
-            dispatch(
-                addItemToCart({
-                    product: productSnapshot ?? { _id: productId },
-                    variant: variantSnapshot ?? variantId,
-                    quantity,
-                    price: variantSnapshot?.price ?? productSnapshot?.price,
-                }),
-            );
-
-            try {
-                return await addItemApi({ productId, variantId });
-            } catch (error) {
-                console.error("Failed to add item to cart", error);
-                return null;
-            }
-        },
-        [dispatch, productDetails],
-    );
-
-    const handleIncrementCartItem = useCallback(
-        async ({ productId, variantId }) => {
-            dispatch(incrementCartItem({ productId, variantId }));
-
-            try {
-                return await incrementCartItemApi({ productId, variantId });
-            } catch (error) {
-                console.error("Failed to increment cart item", error);
-                return null;
-            }
-        },
-        [dispatch],
-    );
-
-    const handleDecrementCartItem = useCallback(
-        async ({ productId, variantId }) => {
-            dispatch(decrementCartItem({ productId, variantId }));
-
-            try {
-                return await decrementCartItemApi({ productId, variantId });
-            } catch (error) {
-                console.error("Failed to decrement cart item", error);
-                return null;
-            }
-        },
-        [dispatch],
-    );
-
-    const handleRemoveCartItem = useCallback(
-        async ({ productId, variantId }) => {
-            dispatch(removeItem({ productId, variantId }));
-
-            try {
-                return await removeCartItem({ productId, variantId });
-            } catch (error) {
-                console.error("Failed to remove cart item", error);
-                return null;
-            }
-        },
-        [dispatch],
-    )
-
-      async function handleCreateCartOrder() {
-        const data = await createCartOrder()
-        return data.order
+  const act = async (mutation, guestAction, line) => {
+    if (!user) {
+      dispatch(guestAction)
+      return true
     }
+    try {
+      await mutation(line).unwrap()
+      return true
+    } catch (error) {
+      dispatch(showToast(errorMessage(error), "error"))
+      return false
+    }
+  }
 
-    const handleVerifyCartOrder = async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) => {
-        const data = await verifyCartOrder({ razorpay_order_id, razorpay_payment_id, razorpay_signature });
-        return data;
-    };
+  const add = async ({ productId, variantId, quantity = 1 }) => {
+    const line = { productId, variantId, quantity }
+    const isAdded = await act(addToCart, changeGuestLine({ productId, variantId, by: quantity }), line)
+    if (isAdded) dispatch(setCartOpen(true))
+    return isAdded
+  }
 
-    return {
-        handleAddItem,
-        handleGetCart,
-        handleIncrementCartItem,
-        handleDecrementCartItem,
-        handleRemoveCartItem,
-        handleCreateCartOrder,
-        handleVerifyCartOrder
-    };
-
+  return {
+    cart: cart ?? EMPTY,
+    isLoading: !cart && !source.isError,
+    error: cart ? null : source.error,
+    retry: source.refetch,
+    isUpdating: [adding, incrementing, decrementing, removing].some((state) => state.isLoading) || source.isFetching,
+    add,
+    increment: (line) => act(incrementItem, changeGuestLine({ ...line, by: 1 }), line),
+    decrement: (line) => act(decrementItem, changeGuestLine({ ...line, by: -1 }), line),
+    remove: (line) => act(removeItem, removeGuestLine(line), line),
+  }
 }
