@@ -207,7 +207,7 @@ const Navbar = () => {
         </button>
         <Link to="/" className="logo"><Logo /></Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium lg:flex">
+        <nav className="hidden shrink-0 items-center gap-6 text-sm font-medium whitespace-nowrap lg:flex">
           <NavLink to="/menu" end className="link no-underline hover:underline aria-[current=page]:underline">Shop</NavLink>
           <NavLink to="/track-order" className="link no-underline hover:underline aria-[current=page]:underline">Track an order</NavLink>
         </nav>

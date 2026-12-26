@@ -32,7 +32,8 @@ https://snitch-1-ytu0.onrender.com
 
 ### 🏪 Sellers and admins
 - Sales overview, order fulfilment with courier and tracking number, product and stock editing
-- Sellers only see and change their own items; admins see everything and manage coupons
+- New sellers are approved by an admin before their products appear, and can be blocked at any time
+- Sellers only see and change their own items; admins manage every product, seller and coupon
 
 ### 👤 Accounts and security
 - Email and password or Google sign in, HTTP-only cookies, role checks on the server

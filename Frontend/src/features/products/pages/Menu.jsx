@@ -10,10 +10,10 @@ import { ProductGrid, ProductGridSkeleton } from "../components/ProductCard";
 import { useGetProductsQuery } from "../services/product.api";
 
 const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
-const SHOE_SIZES = ["6", "7", "8", "9", "10", "11"];
+const SIZES = { Footwear: ["6", "7", "8", "9", "10", "11"], Accessories: [], Beauty: [] };
 
 const Filters = ({ filters, onChange }) => {
-  const sizes = filters.category === "Footwear" ? SHOE_SIZES : filters.category === "Accessories" ? [] : CLOTHING_SIZES;
+  const sizes = SIZES[filters.category] ?? CLOTHING_SIZES;
 
   return (
     <div className="space-y-8">

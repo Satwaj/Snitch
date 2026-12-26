@@ -57,10 +57,12 @@ export function client() {
 
 let counter = 0
 
-export async function signUp(role = "buyer") {
+/** Sellers are approved unless a test says otherwise, because most tests are about something else. */
+export async function signUp(role = "buyer", { sellerStatus = "approved" } = {}) {
     const email = `${role}${++counter}@example.test`
     const call = client()
     await call("POST", "/api/auth/register", { email, password: "secret1", fullname: "Test Person", isSeller: role === "seller" })
+    if (role === "seller") await userModel.updateOne({ email }, { sellerStatus })
     const user = await userModel.findOne({ email })
     if (role === "admin") await userModel.updateOne({ email }, { role })
     return { call, user, email }

@@ -1,3 +1,4 @@
+import { onSale } from "../dao/product.dao.js"
 import productModel from "../models/product.model.js"
 import subscriberModel from "../models/subscriber.model.js"
 import userModel from "../models/user.model.js"
@@ -51,7 +52,7 @@ export const deleteAddress = async (req, res) => {
 }
 
 export const getWishlist = async (req, res) => {
-    const products = await productModel.find({ _id: { $in: req.user.wishlist } }).select(cardFields).lean()
+    const products = await productModel.find({ $and: [ { _id: { $in: req.user.wishlist } }, await onSale() ] }).select(cardFields).lean()
     res.status(200).json({ success: true, products })
 }
 

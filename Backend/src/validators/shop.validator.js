@@ -74,6 +74,11 @@ export const validateCoupon = [
     validateRequest
 ]
 
+export const validateSellerStatus = [
+    body("status").isIn([ "approved", "blocked" ]).withMessage("Choose approved or blocked"),
+    validateRequest
+]
+
 export const validateNewsletter = [
     body("email").isString().trim().isEmail().withMessage("Enter a valid email address").toLowerCase(),
     validateRequest

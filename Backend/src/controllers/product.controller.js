@@ -1,4 +1,5 @@
 import productModel from "../models/product.model.js"
+import { isOnSale, onSale } from "../dao/product.dao.js"
 import { uploadFile } from "../services/storage.service.js"
 import { AppError } from "../utils/app-error.js"
 
@@ -115,7 +116,13 @@ export async function deleteProduct(req, res) {
 }
 
 export async function getSellerProducts(req, res) {
-    const products = await productModel.find({ seller: req.user._id }).sort({ createdAt: -1 }).lean()
+    const isAdmin = req.user.role === "admin"
+    const products = await productModel
+        .find(isAdmin ? {} : { seller: req.user._id })
+        .sort({ createdAt: -1 })
+        .limit(500)
+        .populate(isAdmin ? { path: "seller", select: "fullname sellerStatus" } : [])
+        .lean()
     res.status(200).json({ success: true, message: "Products fetched successfully", products })
 }
 
@@ -123,7 +130,7 @@ export async function getAllProducts(req, res) {
     const { q, category, size, minPrice, maxPrice, sort = "newest", inStock } = req.query
     const page = Number(req.query.page) || 1
     const limit = Number(req.query.limit) || 24
-    const filter = {}
+    const filter = await onSale()
 
     if (q) {
         const pattern = new RegExp(escapeRegex(q), "i")
@@ -161,7 +168,8 @@ export async function getAllProducts(req, res) {
 
 export async function getProductDetails(req, res) {
     const product = await productModel.findById(req.params.id).lean()
-    if (!product) throw new AppError(404, "Product not found")
+    const mayPreview = product && req.user && (req.user.role === "admin" || product.seller.equals(req.user._id))
+    if (!product || !mayPreview && !await isOnSale(product._id)) throw new AppError(404, "Product not found")
     sendProduct(res, product, "Product details fetched successfully")
 }
 

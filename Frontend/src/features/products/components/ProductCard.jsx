@@ -14,8 +14,7 @@ const Badge = ({ children }) => (
   <span className="absolute top-3 left-3 rounded-full bg-amber px-3 py-1 font-display text-sm font-bold text-ink">{children}</span>
 )
 
-/** `fill` makes the photo take all the height its grid cell offers (used by the large tile). */
-const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50vw", fill = false, className = "" }) => {
+const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50vw", className = "" }) => {
   const { add, isUpdating } = useCart()
   const path = `/product/${product._id}`
   const isOpening = useViewTransitionState(path)
@@ -32,7 +31,7 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
       transition={{ duration: 0.7, delay: (index % 4) * 0.08, ease: [0.22, 1, 0.36, 1] }}
       className={`group flex flex-col ${className}`}
     >
-      <div className={`relative overflow-hidden bg-line ${fill ? "aspect-4/5 lg:aspect-auto lg:min-h-0 lg:flex-1" : "aspect-4/5"}`}>
+      <div className="relative aspect-4/5 overflow-hidden bg-line">
         <Link to={path} state={{ product }} viewTransition tabIndex={-1} aria-hidden="true" className="absolute inset-0">
           <Photo
             src={front?.url} alt="" sizes={sizes}
@@ -68,7 +67,7 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
         )}
       </div>
 
-      <div className={`mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 ${fill ? "lg:text-xl" : "text-[0.95rem]"}`}>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-[0.95rem]">
         <h3 className="min-w-0 truncate font-medium">
           <Link to={path} state={{ product }} viewTransition className="hover:underline">{product.title}</Link>
         </h3>
@@ -78,30 +77,13 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
   )
 }
 
-export const ProductGrid = ({ products }) => (
-  <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 md:gap-y-14 lg:grid-cols-3">
+export const ProductGrid = ({ products, className = "lg:grid-cols-3" }) => (
+  <div className={`grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 md:gap-y-14 ${className}`}>
     {products.map((product, index) => (
       <ProductCard key={product._id} product={product} index={index} sizes="(min-width: 1024px) 33vw, 50vw" />
     ))}
   </div>
 )
-
-/** One product gets the stage, four stand next to it. Falls back to a plain grid when there are fewer. */
-export const ProductFeature = ({ products }) => {
-  if (products.length < 5) return <ProductGrid products={products} />
-
-  return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 lg:grid-cols-4">
-      {products.slice(0, 5).map((product, index) => (
-        <ProductCard
-          key={product._id} product={product} index={index} fill={index === 0}
-          sizes={index === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined}
-          className={index === 0 ? "col-span-2 lg:row-span-2" : ""}
-        />
-      ))}
-    </div>
-  )
-}
 
 /** Side-scrolling row that runs off the edge of the screen. Swipe, trackpad, arrows or Tab. */
 export const ProductRail = ({ title, products }) => {

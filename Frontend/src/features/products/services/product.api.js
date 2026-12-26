@@ -31,6 +31,15 @@ export const productApi = api.injectEndpoints({
     getSellerProducts: build.query({
       query: () => "/products/seller", transformResponse: (response) => response.products, providesTags: ["Product"],
     }),
+    getSellers: build.query({
+      query: () => "/sellers", transformResponse: (response) => response.sellers, providesTags: ["Seller"],
+    }),
+    setSellerStatus: build.mutation({
+      query: ({ id, status }) => ({ url: `/sellers/${id}`, method: "PATCH", body: { status } }),
+      // Approving or blocking puts products in or out of the shop
+      invalidatesTags: ["Seller", "Product", "Cart", "Wishlist"],
+    }),
+
     createProduct: build.mutation({ query: (body) => ({ url: "/products", method: "POST", body }), ...saved }),
     updateProduct: build.mutation({
       query: ({ id, ...body }) => ({ url: `/products/${id}`, method: "PATCH", body }), ...saved,
@@ -51,5 +60,5 @@ export const productApi = api.injectEndpoints({
 export const {
   useGetProductsQuery, useGetProductQuery, useGetReviewsQuery, useSaveReviewMutation, useDeleteReviewMutation,
   useGetSellerProductsQuery, useCreateProductMutation, useUpdateProductMutation, useDeleteProductMutation,
-  useAddVariantMutation, useUpdateVariantMutation, useDeleteVariantMutation,
+  useAddVariantMutation, useUpdateVariantMutation, useDeleteVariantMutation, useGetSellersQuery, useSetSellerStatusMutation,
 } = productApi

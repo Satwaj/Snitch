@@ -6,6 +6,6 @@ export const api = createApi({
     baseUrl: `${import.meta.env.VITE_API_URL || ""}/api`,
     credentials: "include",
   }),
-  tagTypes: ["Cart", "Product", "Review", "Order", "Sales", "Coupon", "Wishlist"],
+  tagTypes: ["Cart", "Product", "Review", "Order", "Sales", "Coupon", "Wishlist", "Seller"],
   endpoints: () => ({}),
 })

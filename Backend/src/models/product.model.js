@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import priceSchema from './price.schema.js';
 
-export const CATEGORIES = [ "Streetwear", "Essentials", "Outerwear", "Footwear", "Accessories" ]
+export const CATEGORIES = [ "Clothing", "Footwear", "Accessories", "Beauty" ]
 
 const imageSchema = [ { url: { type: String, required: true } } ]
 

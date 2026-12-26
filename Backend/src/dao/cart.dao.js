@@ -1,6 +1,7 @@
 import cartModel from "../models/cart.model.js"
 import productModel from "../models/product.model.js"
 import { config } from "../config/config.js"
+import { onSale } from "./product.dao.js"
 import { shippingFor } from "../services/pricing.service.js"
 import { roundMoney } from "../utils/money.js"
 
@@ -10,7 +11,7 @@ import { roundMoney } from "../utils/money.js"
  */
 export async function buildCartView(lines) {
     const products = await productModel
-        .find({ _id: { $in: lines.map((line) => line.product) } })
+        .find({ $and: [ { _id: { $in: lines.map((line) => line.product) } }, await onSale() ] })
         .select("title category images variants price compareAtAmount seller")
         .lean()
     const byId = new Map(products.map((product) => [ product._id.toString(), product ]))

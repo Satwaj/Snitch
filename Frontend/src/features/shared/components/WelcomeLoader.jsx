@@ -15,12 +15,15 @@ const isFirstVisit = () => {
   }
 }
 
-/** Half of the screen with the full picture inside, so the two halves can part along the middle. */
+/**
+ * Half of the screen with the full picture inside, so the two halves can part along the middle.
+ * They overlap by a pixel: on odd screen heights an exact half leaves a visible line.
+ */
 const Half = ({ isTop, onReady }) => (
   <m.div
     exit={{ y: isTop ? "-101%" : "101%" }}
     transition={{ duration: 0.85, ease: [0.76, 0, 0.24, 1] }}
-    className={`absolute inset-x-0 h-1/2 overflow-hidden bg-amber text-ink ${isTop ? "top-0" : "bottom-0"}`}
+    className={`absolute inset-x-0 h-[calc(50%+1px)] overflow-hidden bg-amber text-ink ${isTop ? "top-0" : "bottom-0"}`}
   >
     <div className={`absolute inset-x-0 grid h-[100dvh] place-items-center ${isTop ? "top-0" : "bottom-0"}`}>
       <m.span

@@ -17,6 +17,7 @@ const publicUser = (user) => ({
     contact: user.contact,
     fullname: user.fullname,
     role: user.role,
+    sellerStatus: user.role === "seller" ? user.sellerStatus || "approved" : undefined,
     addresses: user.addresses,
     wishlist: user.wishlist
 })
@@ -47,7 +48,8 @@ export const register = async (req, res) => {
         contact: contact || undefined,
         password,
         fullname,
-        role: isSeller === true ? "seller" : "buyer"
+        // An admin has to approve new sellers before their products appear in the shop
+        ...(isSeller === true && { role: "seller", sellerStatus: "pending" })
     })
 
     setSession(user, res)

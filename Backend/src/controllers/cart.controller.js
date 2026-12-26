@@ -1,6 +1,7 @@
 import cartModel from "../models/cart.model.js";
 import productModel from "../models/product.model.js";
 import { buildCartView, getCartDetails } from "../dao/cart.dao.js";
+import { isOnSale } from "../dao/product.dao.js";
 import { MAX_QUANTITY } from "../validators/cart.validator.js";
 import { AppError } from "../utils/app-error.js";
 
@@ -10,7 +11,7 @@ const sendCart = async (req, res, message) => {
 
 const findVariant = async (productId, variantId) => {
     const product = await productModel.findOne({ _id: productId, "variants._id": variantId }).lean()
-    if (!product) throw new AppError(404, "Product or variant not found")
+    if (!product || !await isOnSale(productId)) throw new AppError(404, "This product is no longer available")
 
     const variant = product.variants.find((option) => option._id.toString() === variantId)
     // The variant's own price is what the customer pays, so that is what gets stored

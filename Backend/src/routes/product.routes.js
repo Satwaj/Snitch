@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer"
-import { authenticateSeller, authenticateUser } from "../middlewares/auth.middleware.js"
+import { authenticateProductEditor, authenticateSeller, authenticateUser, identifyUser } from "../middlewares/auth.middleware.js"
 import {
     createProduct, updateProduct, deleteProduct, getSellerProducts, getAllProducts, getProductDetails,
     addProductVariant, updateProductVariant, deleteProductVariant
@@ -24,20 +24,21 @@ const router = express.Router()
 
 // Public
 router.get("/", listProductsValidator, getAllProducts)
-router.get("/detail/:id", validateId("id"), getProductDetails)
+// The seller and admins can preview a product before it is on sale
+router.get("/detail/:id", validateId("id"), identifyUser, getProductDetails)
 router.get("/:productId/reviews", validateId("productId"), getReviews)
 
 // Customers who bought the product
 router.put("/:productId/reviews", authenticateUser, validateReview, saveReview)
 router.delete("/:productId/reviews", authenticateUser, validateId("productId"), deleteReview)
 
-// Sellers, limited to their own products
+// Sellers, limited to their own products. Admins can manage every product.
 router.get("/seller", authenticateSeller, getSellerProducts)
-router.post("/", authenticateSeller, upload.array('images', 7), createProductValidator, createProduct)
-router.patch("/:productId", authenticateSeller, validateId("productId"), updateProductValidator, updateProduct)
-router.post("/:productId/delete", authenticateSeller, validateId("productId"), deleteProduct)
-router.post("/:productId/variants", authenticateSeller, validateId("productId"), upload.array('images', 7), addProductVariant)
-router.patch("/:productId/variants/:variantId", authenticateSeller, validateId("productId"), validateId("variantId"), updateVariantValidator, updateProductVariant)
-router.post("/:productId/variants/delete/:variantId", authenticateSeller, validateId("productId"), validateId("variantId"), deleteProductVariant)
+router.post("/", authenticateProductEditor, upload.array('images', 7), createProductValidator, createProduct)
+router.patch("/:productId", authenticateProductEditor, validateId("productId"), updateProductValidator, updateProduct)
+router.post("/:productId/delete", authenticateProductEditor, validateId("productId"), deleteProduct)
+router.post("/:productId/variants", authenticateProductEditor, validateId("productId"), upload.array('images', 7), addProductVariant)
+router.patch("/:productId/variants/:variantId", authenticateProductEditor, validateId("productId"), validateId("variantId"), updateVariantValidator, updateProductVariant)
+router.post("/:productId/variants/delete/:variantId", authenticateProductEditor, validateId("productId"), validateId("variantId"), deleteProductVariant)
 
 export default router

@@ -13,6 +13,7 @@ import productRouter from './routes/product.routes.js';
 import cartRouter from "./routes/cart.routes.js"
 import orderRouter from "./routes/order.routes.js"
 import couponRouter from "./routes/coupon.routes.js"
+import sellerRouter from "./routes/seller.routes.js"
 import { subscribe } from "./controllers/account.controller.js"
 import { validateNewsletter } from "./validators/shop.validator.js"
 import { apiLimiter, lookupLimiter } from "./middlewares/rate-limit.middleware.js"
@@ -75,6 +76,7 @@ app.use("/api/products", productRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/coupons", couponRouter);
+app.use("/api/sellers", sellerRouter);
 app.post("/api/newsletter", lookupLimiter, validateNewsletter, subscribe);
 
 app.use(notFound)

@@ -1,50 +1,43 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { useRef } from "react";
+import { useReducedMotion, useScroll, useTransform } from "framer-motion";
+import * as m from "framer-motion/m";
+import { ArrowDown } from "lucide-react";
 import Photo from "../shared/components/Photo";
-import { CATEGORIES, CATEGORY_PHOTOS } from "../shared/lib/constants";
+import { PHOTOS } from "../shared/lib/constants";
 
-const SECONDS_OPEN = 3.6;
+const show = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
-/** Home hero. Opens one category after another until the visitor takes over. */
 const Header = () => {
-  const [open, setOpen] = useState(0);
-  const [isAuto, setIsAuto] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
-
-  useEffect(() => {
-    if (!isAuto) return undefined;
-    const timer = setInterval(() => {
-      if (!document.hidden) setOpen((current) => (current + 1) % CATEGORIES.length);
-    }, SECONDS_OPEN * 1000);
-    return () => clearInterval(timer);
-  }, [isAuto]);
-
-  const take = (index) => {
-    setIsAuto(false);
-    setOpen(index);
-  };
+  const section = useRef(null);
+  const isStill = useReducedMotion();
+  // The photo moves slower than the page, which gives the scene depth
+  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, (progress) => `${progress * 22}%`);
 
   return (
-    <section>
-      <h1 className="sr-only">Snitch: streetwear, essentials, outerwear, footwear and accessories</h1>
-      <div className="flex h-[calc(100svh-4.5rem)] min-h-140 flex-col gap-1 bg-paper md:flex-row">
-        {CATEGORIES.map((category, index) => (
-          <Link
-            key={category} to={`/menu?category=${category}`} className="hero-panel" data-open={index === open} style={{ "--i": index }}
-            onPointerEnter={(event) => event.pointerType === "mouse" && take(index)} onFocus={() => take(index)}
-          >
-            <Photo
-              src={CATEGORY_PHOTOS[category].src} alt="" sizes="(min-width: 768px) 58vw, 100vw" priority={index === 0}
-              className="hero-photo" style={{ objectPosition: CATEGORY_PHOTOS[category].focus }}
-            />
-            <span className="absolute inset-x-4 bottom-3 z-10 block md:inset-x-6 md:bottom-7">
-              <span className="hero-name">{category}</span>
-              <span className="hero-more absolute right-0 bottom-0 grid size-11 place-items-center rounded-full bg-amber text-ink md:size-16">
-                <ArrowUpRight className="size-5 md:size-7" />
-              </span>
-            </span>
-          </Link>
-        ))}
+    <section ref={section} className="relative flex min-h-[calc(100svh-4.5rem)] items-end overflow-hidden bg-ink text-white">
+      <m.div className="absolute inset-0" style={isStill ? undefined : { y }}>
+        <Photo
+          src={PHOTOS.hero} alt="A woman in a floral wrap dress by the sea" sizes="100vw" priority
+          className="animate-[settle_2.2s_var(--ease-out-soft)_both] object-[27%_18%] md:object-[50%_18%]"
+        />
+      </m.div>
+      {/* On phones the text sits on the pale dress, so the shade is deeper there */}
+      <div className="absolute inset-0 bg-linear-to-b from-ink/5 from-25% via-ink/55 via-60% to-ink/90 md:from-ink/10 md:from-0% md:via-ink/15 md:via-50% md:to-ink/75" />
+
+      <div className="relative mx-auto w-full max-w-7xl px-5 pb-12 md:px-10 md:pb-20">
+        <div className="hero-text ml-auto max-w-4xl md:text-right">
+          <h1 className="text-[clamp(1.75rem,8.4vw,2.6rem)] leading-[1.05] font-bold whitespace-nowrap md:text-[clamp(2.6rem,5vw,4.75rem)]">Quiet luxury.<br />Strong presence.</h1>
+          <p className="mt-5 text-lg text-white/85">Clothing, footwear, accessories and beauty for every day.</p>
+          <div className="mt-8 flex flex-wrap gap-3 md:justify-end">
+            <button type="button" className="btn group border-white bg-none! bg-white! text-ink hover:border-amber! hover:bg-amber!" onClick={() => show("shop")}>
+              Shop the edit <ArrowDown size={16} className="transition-transform duration-300 group-hover:translate-y-1" />
+            </button>
+            <button type="button" className="btn border-white/50 bg-none! bg-white/10! backdrop-blur hover:bg-white! hover:text-ink" onClick={() => show("story")}>
+              Explore the story
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

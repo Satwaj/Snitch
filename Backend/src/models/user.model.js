@@ -29,12 +29,19 @@ const userSchema = new mongoose.Schema({
         enum: [ "buyer", "seller", "admin" ],
         default: "buyer"
     },
+    // Sellers from before approval existed have no value here and count as approved
+    sellerStatus: {
+        type: String,
+        enum: [ "pending", "approved", "blocked" ]
+    },
     googleId: {
         type: String,
     },
     addresses: [ addressSchema ],
     wishlist: [ { type: mongoose.Schema.Types.ObjectId, ref: "product" } ]
 })
+
+userSchema.index({ sellerStatus: 1 }, { sparse: true })
 
 userSchema.pre("save", async function () {
     if (!this.isModified("password")) return;

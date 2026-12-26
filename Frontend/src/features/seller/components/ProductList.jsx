@@ -37,6 +37,13 @@ const ProductList = () => {
             <div className="min-w-40 flex-1">
               <Link to={`/seller/product/${product._id}`} className="font-semibold hover:underline">{product.title}</Link>
               <p className="text-sm text-concrete">{product.category || "No category, so it is missing from category pages"}</p>
+              {/* Only admins get the seller's details; for a seller this is just an id */}
+              {product.seller?.fullname && (
+                <p className="text-sm text-concrete">
+                  Sold by {product.seller.fullname}
+                  {["pending", "blocked"].includes(product.seller.sellerStatus) && <strong className="text-danger"> ({product.seller.sellerStatus}, not in the shop)</strong>}
+                </p>
+              )}
             </div>
             <span className="text-sm tabular-nums">{money(product.price.amount, product.price.currency)}</span>
             <span className={`w-24 text-sm ${stock === 0 ? "font-semibold text-danger" : ""}`}>{stock === 0 ? "Sold out" : `${stock} in stock`}</span>

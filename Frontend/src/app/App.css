@@ -85,60 +85,11 @@
   &::-webkit-scrollbar { display: none; }
 }
 
-/*
- * Hero: panels open like a wardrobe. The photo keeps its size and is only uncovered,
- * so nothing is rescaled while a panel moves.
- */
-.hero-panel {
-  position: relative;
-  overflow: hidden;
-  flex: 1 1 0;
-  color: #fff;
-  transition: flex-grow 0.9s var(--ease-out-soft);
-  animation: panel-in 1s calc(var(--i) * 80ms) var(--ease-out-soft) both;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 40% 0 0;
-    background: linear-gradient(transparent, rgb(20 24 26 / 0.78));
-  }
-  &:focus-visible { outline-offset: -6px; }
-}
-.hero-photo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  height: 52svh;
-  max-width: none;
-  object-fit: cover;
-  translate: -50% -50%;
-  scale: 1.12;
-  transition: scale 1.4s var(--ease-out-soft);
-}
-.hero-name {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 8vw;
-  font-weight: 700;
-  font-stretch: 60%;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  transition: font-size 0.9s var(--ease-out-soft), font-stretch 0.9s var(--ease-out-soft), letter-spacing 0.9s var(--ease-out-soft);
-}
-.hero-more { opacity: 0; transition: opacity 0.3s; }
-.hero-panel[data-open="true"] {
-  flex-grow: 4.5;
-  .hero-photo { scale: 1; }
-  .hero-name { font-size: 11vw; font-stretch: 105%; letter-spacing: -0.03em; }
-  .hero-more { opacity: 1; transition: opacity 0.6s 0.45s; }
-}
-@media (min-width: 768px) {
-  .hero-photo { width: 58vw; height: 100%; }
-  .hero-name { font-size: 2.1vw; }
-  .hero-panel[data-open="true"] .hero-name { font-size: 5.4vw; }
-}
-@keyframes panel-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+/* Hero text arrives line by line, once */
+.hero-text > * { animation: rise 1s var(--ease-out-soft) both; }
+.hero-text > :nth-child(2) { animation-delay: 0.12s; }
+.hero-text > :nth-child(3) { animation-delay: 0.24s; }
+@keyframes rise { from { opacity: 0; translate: 0 2rem; } }
 @keyframes settle { from { scale: 1.12; } }
 
 /* Each page settles in. Only opacity and position, and only once. */

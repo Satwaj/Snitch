@@ -151,14 +151,14 @@ test("one address is always the default", async () => {
 
 test("search, filters and pages", async () => {
     await productModel.deleteMany({})
-    await makeProduct(seller.user, { title: "Blue Coat (long)", category: "Outerwear", amount: 5000, stock: [ 0, 3 ] })
-    await makeProduct(seller.user, { title: "White Tee", category: "Essentials", amount: 900, stock: [ 4 ] })
-    await makeProduct(seller.user, { title: "Black Tee", category: "Essentials", amount: 700, stock: [ 0 ] })
+    await makeProduct(seller.user, { title: "Blue Coat (long)", category: "Accessories", amount: 5000, stock: [ 0, 3 ] })
+    await makeProduct(seller.user, { title: "White Tee", category: "Clothing", amount: 900, stock: [ 4 ] })
+    await makeProduct(seller.user, { title: "Black Tee", category: "Clothing", amount: 700, stock: [ 0 ] })
     const titles = async (query) => (await client()("GET", `/api/products?${query}`)).body.products?.map((product) => product.title)
 
     assert.deepEqual(await titles("q=tee&sort=price-asc"), [ "Black Tee", "White Tee" ])
     assert.deepEqual(await titles("q=(long)"), [ "Blue Coat (long)" ], "search text is not a pattern")
-    assert.deepEqual(await titles("category=Essentials&inStock=true"), [ "White Tee" ])
+    assert.deepEqual(await titles("category=Clothing&inStock=true"), [ "White Tee" ])
     assert.deepEqual(await titles("size=S&inStock=true"), [ "White Tee" ], "the coat has S, but not in stock")
     assert.deepEqual(await titles("size=m"), [ "Blue Coat (long)" ])
     assert.deepEqual(await titles("minPrice=800&maxPrice=1000"), [ "White Tee" ])

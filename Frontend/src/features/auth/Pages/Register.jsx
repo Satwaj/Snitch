@@ -24,7 +24,7 @@ const Register = () => {
         <Field label="Phone (optional)" name="contact" type="tel" autoComplete="tel" pattern="\+?[0-9]{10,15}" title="10 to 15 digits, no spaces" />
         <Field label="Password" name="password" type="password" required minLength={6} maxLength={72} autoComplete="new-password" hint="At least 6 characters" />
         <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="isSeller" className="size-5 accent-ink" /> I want to sell on Snitch
+          <input type="checkbox" name="isSeller" className="size-5 shrink-0 accent-ink" /> I want to sell on Snitch. We review new sellers before their products appear.
         </label>
         <FormError error={error} />
         <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>{isLoading ? "Creating account" : "Create account"}</button>
