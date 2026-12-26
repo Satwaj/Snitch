@@ -5,7 +5,7 @@ import { errorMessage, plural } from "../../shared/lib/format"
 import { showToast } from "../../shared/state/ui.slice"
 
 const LABELS = {
-  pending: ["Waiting for approval", "bg-amber text-ink"],
+  pending: ["Waiting for approval", "bg-sand text-night"],
   approved: ["Approved", "bg-success text-white"],
   blocked: ["Blocked", "bg-line text-ink"],
 }

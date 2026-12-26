@@ -14,7 +14,7 @@ const Totals = ({ subtotal, savings = 0, discount = 0, shipping, total, currency
       <dt>Total</dt><dd className="overflow-hidden tabular-nums"><Rolling value={money(total, currency)} /></dd>
     </div>
     {savings + discount > 0 && (
-      <p className="bg-amber px-3 py-2 font-semibold">You save {money(savings + discount, currency)} on this order</p>
+      <p className="bg-sand px-3 py-2 font-semibold text-night">You save {money(savings + discount, currency)} on this order</p>
     )}
   </dl>
 )

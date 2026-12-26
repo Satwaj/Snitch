@@ -4,12 +4,25 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/snitch-logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#14181a" />
+    <meta name="theme-color" content="#0a0a0a" />
     <meta name="description" content="Snitch: clothing, footwear, accessories and beauty." />
     <meta property="og:title" content="Snitch" />
     <meta property="og:description" content="Clothing, footwear, accessories and beauty." />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="preconnect" href="%VITE_API_URL%" crossorigin="use-credentials" />
+    <script>
+      // Before the first paint: the saved theme, and on Home the large photo. Its address must match Photo.jsx.
+      try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem("snitch_theme")) || "light" } catch {}
+      if (location.pathname === "/") {
+        var link = document.createElement("link")
+        link.rel = "preload"; link.as = "image"; link.fetchPriority = "high"; link.imageSizes = "100vw"
+        link.imageSrcset = [320, 480, 768, 1200, 1800].map(function (width) {
+          return "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&q=80&w=" + width + " " + width + "w"
+        }).join(", ")
+        document.head.append(link)
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Sans:wght@400..700&display=swap" />

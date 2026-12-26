@@ -28,7 +28,7 @@ const Dashboard = () => {
         <h1 className="title">{isAdmin ? "Admin dashboard" : "Seller dashboard"}</h1>
         {user.sellerStatus !== "blocked" && <Link to="/seller/create-product" className="btn btn-primary">Add a product</Link>}
       </div>
-      {NOTICES[user.sellerStatus] && <p role="status" className="mt-6 bg-amber p-4 font-medium">{NOTICES[user.sellerStatus]}</p>}
+      {NOTICES[user.sellerStatus] && <p role="status" className="mt-6 bg-sand p-4 font-medium text-night">{NOTICES[user.sellerStatus]}</p>}
       <nav aria-label="Dashboard" className="no-scrollbar my-8 flex gap-6 overflow-x-auto border-b border-line">
         {Object.keys(tabs).map((name) => (
           <Link

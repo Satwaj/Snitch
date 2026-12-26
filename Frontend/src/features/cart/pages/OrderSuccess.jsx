@@ -24,7 +24,7 @@ const OrderSuccess = () => {
     <div className="page">
       <title>{`${isCancelled ? "Order cancelled" : "Order placed"} | Snitch`}</title>
       {!isCancelled && (
-        <svg viewBox="0 0 64 64" className="mb-6 size-20" fill="none" stroke="var(--color-amber)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 64 64" className="mb-6 size-20" fill="none" stroke="var(--color-camel)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <m.circle cx="32" cy="32" r="28" {...draw(0, 0.7)} />
           <m.path d="M20 33 L29 42 L45 24" {...draw(0.55, 0.35)} />
         </svg>

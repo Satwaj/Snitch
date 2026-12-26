@@ -1,20 +1,26 @@
 import { useRef } from "react"
 import { Link, useViewTransitionState } from "react-router"
-import * as m from "framer-motion/m"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { useDispatch } from "react-redux"
+import { ArrowLeft, ArrowRight, Eye } from "lucide-react"
 import { useCart } from "../../cart/hook/useCart"
 import Photo from "../../shared/components/Photo"
+import { SlowNotice } from "../../shared/components/States"
 import { priceFrom } from "../../shared/lib/format"
+import { reveal } from "../../shared/lib/reveal"
+import { setQuickView } from "../../shared/state/ui.slice"
+import { usePrefetch } from "../services/product.api"
 import Price from "./Price"
 import WishlistButton from "./WishlistButton"
 
 const optionName = (variant) => Object.values(variant.attributes || {}).join(" / ") || "Add to cart"
 
 const Badge = ({ children }) => (
-  <span className="absolute top-3 left-3 rounded-full bg-amber px-3 py-1 font-display text-sm font-bold text-ink">{children}</span>
+  <span className="absolute top-3 left-3 rounded-full bg-sand px-3 py-1 font-display text-sm font-bold text-night">{children}</span>
 )
 
 const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50vw", className = "" }) => {
+  const dispatch = useDispatch()
+  const prefetch = usePrefetch("getProduct", { ifOlderThan: 60 })
   const { add, isUpdating } = useCart()
   const path = `/product/${product._id}`
   const isOpening = useViewTransitionState(path)
@@ -24,12 +30,10 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
   const reduction = Math.round((1 - price.amount / product.compareAtAmount) * 100)
 
   return (
-    <m.article
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -60px" }}
-      transition={{ duration: 0.7, delay: (index % 4) * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      className={`group flex flex-col ${className}`}
+    <article
+      ref={reveal} data-order={index % 4} className={`group relative flex flex-col ${className}`}
+      // Loaded while the visitor is still deciding, so the product page opens complete
+      onPointerEnter={() => prefetch(product._id)} onFocus={() => prefetch(product._id)}
     >
       <div className="relative aspect-4/5 overflow-hidden bg-line">
         <Link to={path} state={{ product }} viewTransition tabIndex={-1} aria-hidden="true" className="absolute inset-0">
@@ -49,6 +53,12 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
 
         {inStock.length === 0 ? <Badge>Sold out</Badge> : reduction > 0 && <Badge>−{reduction}%</Badge>}
         <WishlistButton product={product} className="absolute top-2 right-2 rounded-full bg-white" />
+        <button
+          type="button" aria-label={`Quick view of ${product.title}`} onClick={() => dispatch(setQuickView(product))}
+          className="icon-btn absolute top-15 right-2 rounded-full bg-white transition-[opacity,scale] duration-300 lg:scale-75 lg:opacity-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:scale-100 lg:group-hover:opacity-100"
+        >
+          <Eye size={20} />
+        </button>
 
         {/* One tap to add on desktop. On phones the product page is the clearer path. */}
         {inStock.length > 0 && (
@@ -73,7 +83,7 @@ const ProductCard = ({ product, index = 0, sizes = "(min-width: 1024px) 25vw, 50
         </h3>
         <Price price={price} isRange={isRange} compareAtAmount={product.compareAtAmount} />
       </div>
-    </m.article>
+    </article>
   )
 }
 
@@ -113,6 +123,7 @@ export const ProductRail = ({ title, products }) => {
 
 export const ProductGridSkeleton = ({ count = 6 }) => (
   <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 lg:grid-cols-3" role="status" aria-label="Loading products">
+    <div className="col-span-full empty:hidden"><SlowNotice /></div>
     {Array.from({ length: count }, (_, index) => (
       <div key={index}>
         <div className="skeleton aspect-4/5" />

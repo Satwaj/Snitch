@@ -10,7 +10,7 @@ const FreeShipping = ({ cart }) => {
       <p>{missing > 0 ? <>Spend <strong>{money(missing)}</strong> more for free delivery</> : <strong>You have free delivery</strong>}</p>
       <div className="mt-2 h-1.5 bg-line">
         <div
-          className="h-full origin-left bg-amber transition-transform duration-700 ease-out-soft"
+          className="h-full origin-left bg-camel transition-transform duration-700 ease-out-soft"
           style={{ transform: `scaleX(${Math.min(1, cart.subtotal / cart.freeShippingAbove)})` }}
         />
       </div>

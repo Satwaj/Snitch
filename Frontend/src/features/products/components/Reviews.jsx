@@ -35,7 +35,7 @@ const ReviewForm = ({ productId, existing, onDone }) => {
             <label key={star} className="cursor-pointer p-1 has-focus-visible:outline-2">
               <input type="radio" name="rating" value={star} required className="sr-only" checked={rating === star} onChange={() => setRating(star)} />
               <span className="sr-only">{plural(star, "star")}</span>
-              <Star size={28} className={`transition-colors ${star <= rating ? "fill-amber text-amber" : "text-concrete"}`} />
+              <Star size={28} className={`transition-colors ${star <= rating ? "fill-star text-star" : "text-concrete"}`} />
             </label>
           ))}
         </div>

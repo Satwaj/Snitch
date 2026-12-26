@@ -1,10 +1,24 @@
+import { useEffect, useState } from "react"
 import { errorMessage } from "../lib/format"
 import { Mark } from "./Logo"
 
+/** The server sleeps when nobody visits and needs a moment to wake. Say so instead of looking broken. */
+export const SlowNotice = () => {
+  const [isSlow, setIsSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), 5000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  return isSlow && <p className="page-in text-center text-concrete">The shop is waking up. The first visit can take up to a minute.</p>
+}
+
 export const PageLoader = () => (
-  <div className="grid min-h-[60vh] place-items-center" role="status">
-    <Mark className="mark-loading size-12" />
+  <div className="grid min-h-[60vh] place-content-center justify-items-center gap-6 px-5" role="status">
+    <Mark className="mark-loading size-16 overflow-visible text-camel" />
     <span className="sr-only">Loading</span>
+    <SlowNotice />
   </div>
 )
 

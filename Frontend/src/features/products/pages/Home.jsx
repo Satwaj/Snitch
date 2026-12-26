@@ -58,11 +58,12 @@ const Shop = () => {
 const PHRASES = ["Designed for the modern nomad", "Bespoke silhouettes", "Architectural proportions"];
 
 const Marquee = () => (
-  <div className="overflow-hidden bg-ink py-6 text-white" aria-hidden="true">
-    <div className="animate-marquee flex w-max">
-      {[0, 1, 2, 3].map((copy) => PHRASES.map((phrase) => (
+  <div className="overflow-hidden bg-coal py-6 text-snow" aria-hidden="true">
+    <div className="animate-marquee flex [animation-duration:80s] w-max">
+      {/* Enough copies to fill a very wide screen while half of them scroll by */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((copy) => PHRASES.map((phrase) => (
         <span key={`${copy}-${phrase}`} className="flex items-center font-display text-xl font-bold whitespace-nowrap md:text-2xl">
-          <span className="px-8">{phrase}</span><span className="size-2 rounded-full bg-amber" />
+          <span className="px-8">{phrase}</span><span className="size-2 rounded-full bg-sand" />
         </span>
       )))}
     </div>

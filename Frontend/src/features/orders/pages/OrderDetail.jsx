@@ -1,6 +1,7 @@
 import { useDispatch } from "react-redux"
 import { Link, useParams } from "react-router"
 import Totals from "../../cart/components/Totals"
+import { useCart } from "../../cart/hook/useCart"
 import { ErrorState, PageLoader } from "../../shared/components/States"
 import { PAYMENT_LABELS } from "../../shared/lib/constants"
 import { errorMessage, shortDate } from "../../shared/lib/format"
@@ -15,6 +16,7 @@ const OrderDetail = () => {
   const { orderId } = useParams()
   const dispatch = useDispatch()
   const { data: order, error, refetch } = useGetOrderQuery(orderId, { refetchOnMountOrArgChange: true })
+  const { add, isUpdating } = useCart()
   const [cancelOrder, { isLoading: isCancelling }] = useCancelOrderMutation()
 
   if (error) return <div className="page"><ErrorState error={error} onRetry={refetch} /></div>
@@ -22,6 +24,11 @@ const OrderDetail = () => {
 
   const canCancel = ["confirmed", "processing"].includes(order.status) && !order.items.some((item) => HAS_LEFT.includes(item.status))
   const hasSplitShipping = new Set(order.items.map((item) => item.status)).size > 1
+
+  // One at a time: each answer is the whole cart, so parallel requests could show an older one last
+  const orderAgain = async () => {
+    for (const item of order.items) await add({ productId: item.product, variantId: item.variant, quantity: item.quantity })
+  }
 
   const cancel = async () => {
     if (!window.confirm(`Cancel order ${order.orderNumber}? This cannot be undone.`)) return
@@ -42,7 +49,8 @@ const OrderDetail = () => {
           <h1 className="title">{order.orderNumber}</h1>
           <p className="mt-1 text-concrete">Placed {shortDate(order.createdAt)}</p>
         </div>
-        <div className="no-print flex gap-3">
+        <div className="no-print flex flex-wrap gap-3">
+          <button type="button" className="btn btn-primary btn-sm" disabled={isUpdating} onClick={orderAgain}>Order again</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>Print receipt</button>
           {canCancel && <button type="button" className="btn btn-outline btn-sm" disabled={isCancelling} onClick={cancel}>Cancel order</button>}
         </div>

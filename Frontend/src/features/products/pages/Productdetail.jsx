@@ -1,47 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { Share2 } from "lucide-react";
-import { useCart } from "../../cart/hook/useCart";
-import Quantity from "../../shared/components/Quantity";
 import Stars from "../../shared/components/Stars";
 import { EmptyState, ErrorState, PageLoader } from "../../shared/components/States";
 import { plural } from "../../shared/lib/format";
 import { rememberProduct } from "../../shared/lib/recent";
-import { setCartOpen, showToast } from "../../shared/state/ui.slice";
+import { showToast } from "../../shared/state/ui.slice";
+import BuyBox from "../components/BuyBox";
 import Gallery from "../components/Gallery";
 import Price from "../components/Price";
 import { ProductRail } from "../components/ProductCard";
 import RecentlyViewed from "../components/RecentlyViewed";
 import Reviews from "../components/Reviews";
 import WishlistButton from "../components/WishlistButton";
+import { useVariant } from "../hooks/useVariant";
 import { useGetProductQuery, useGetProductsQuery } from "../services/product.api";
-
-const MAX_QUANTITY = 20;
-
-const attributesOf = (variant) => variant?.attributes || {};
-
-/** { Size: ["S", "M"], Colour: ["Black"] } across all variants. */
-const optionsOf = (variants) => {
-  const options = {};
-  for (const variant of variants) {
-    for (const [name, value] of Object.entries(attributesOf(variant))) {
-      options[name] ??= [];
-      if (!options[name].includes(value)) options[name].push(value);
-    }
-  }
-  return options;
-};
-
-/** The variant with this option changed, keeping as many other choices as possible. */
-const variantWith = (variants, current, name, value) => {
-  const score = (variant) => Object.entries(attributesOf(current))
-    .filter(([key, chosen]) => key !== name && attributesOf(variant)[key] === chosen).length + (variant.stock > 0 ? 0.5 : 0);
-
-  return variants
-    .filter((variant) => attributesOf(variant)[name] === value)
-    .sort((a, b) => score(b) - score(a))[0];
-};
 
 const Related = ({ product }) => {
   const { data } = useGetProductsQuery({ category: product.category, limit: 9 });
@@ -52,30 +26,12 @@ const Related = ({ product }) => {
   );
 };
 
-const ProductView = ({ product, isPreview }) => {
+const ProductView = ({ product }) => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { add, isUpdating } = useCart();
-  const [variantId, setVariantId] = useState(null);
-  const [quantity, setQuantity] = useState(1);
-
-  const { variants } = product;
-  const variant = variants.find((option) => option._id === variantId) || variants.find((option) => option.stock > 0) || variants[0];
-  const stock = variant?.stock ?? 0;
+  const choice = useVariant(product);
+  const { variant } = choice;
+  const price = variant?.price?.amount ? variant.price : product.price;
   const images = variant?.images?.length ? variant.images : product.images.length ? product.images : [{ url: "" }];
-  const amount = Math.min(quantity, Math.max(stock, 1));
-
-  const choose = (name, value) => {
-    setVariantId(variantWith(variants, variant, name, value)._id);
-    setQuantity(1);
-  };
-
-  const buyNow = async () => {
-    if (await add({ productId: product._id, variantId: variant._id, quantity: amount })) {
-      dispatch(setCartOpen(false));
-      navigate("/checkout");
-    }
-  };
 
   const share = async () => {
     try {
@@ -103,58 +59,14 @@ const ProductView = ({ product, isPreview }) => {
           </div>
         </div>
 
-        <Price
-          price={variant?.price?.amount ? variant.price : product.price}
-          compareAtAmount={product.compareAtAmount} className="mt-4 text-xl"
-        />
+        <Price price={price} compareAtAmount={product.compareAtAmount} className="mt-4 text-xl" />
         {product.rating?.count > 0 && (
           <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm">
             <Stars value={product.rating.average} /> <span className="link">{plural(product.rating.count, "review")}</span>
           </a>
         )}
 
-        <div className="mt-8 space-y-6">
-          {Object.entries(optionsOf(variants)).map(([name, values]) => (
-            <fieldset key={name}>
-              <legend className="mb-3 text-sm font-semibold">{name}</legend>
-              <div className="flex flex-wrap gap-2">
-                {values.map((value) => {
-                  const match = variantWith(variants, variant, name, value);
-                  return (
-                    <button
-                      key={value} type="button" aria-pressed={attributesOf(variant)[name] === value}
-                      className={`option ${match.stock === 0 ? "text-concrete line-through" : ""}`}
-                      aria-label={match.stock === 0 ? `${value}, sold out` : value}
-                      onClick={() => choose(name, value)}
-                    >
-                      {value}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
-        </div>
-
-        <p className={`mt-6 text-sm font-semibold ${stock === 0 ? "text-danger" : stock <= 5 ? "text-bronze" : "text-success"}`} aria-live="polite">
-          {stock === 0 ? "Sold out" : stock <= 5 ? `Only ${stock} left` : "In stock"}
-        </p>
-
-        <div className="mt-4 flex gap-3">
-          <Quantity
-            value={amount} max={Math.min(stock, MAX_QUANTITY)} label={product.title}
-            onDecrease={() => setQuantity(amount - 1)} onIncrease={() => setQuantity(amount + 1)}
-          />
-          <button
-            type="button" className="btn btn-primary flex-1" disabled={stock === 0 || isUpdating || isPreview}
-            onClick={() => add({ productId: product._id, variantId: variant._id, quantity: amount })}
-          >
-            {stock === 0 ? "Sold out" : "Add to cart"}
-          </button>
-        </div>
-        <button type="button" className="btn btn-outline mt-3 w-full" disabled={stock === 0 || isUpdating || isPreview} onClick={buyNow}>
-          Buy now
-        </button>
+        <div className="mt-8"><BuyBox product={product} choice={choice} price={price} hasBar /></div>
 
         {product.description
           ? <p className="mt-8 leading-relaxed whitespace-pre-line">{product.description}</p>
@@ -192,7 +104,7 @@ const ProductDetail = () => {
   return (
     <>
       <title>{`${product.title} | Snitch`}</title>
-      <ProductView key={productId} product={product} isPreview={!currentData} />
+      <ProductView key={productId} product={product} />
       {currentData && (
         <>
           <Reviews key={`reviews-${productId}`} product={currentData} />

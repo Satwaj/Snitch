@@ -22,13 +22,14 @@ https://snitch-1-ytu0.onrender.com
 - Search, categories, size, price and stock filters, sorting and pages, all shareable by link
 - Sizes and colours with their own stock and price
 - Cart that works before signing in and moves into the account afterwards
-- Wishlist, recently viewed, and reviews from customers who bought the product
+- Quick view, wishlist, recently viewed, recent searches, and reviews from customers who bought the product
+- Dark mode
 
 ### 💳 Checkout and orders
 - Razorpay (cards, UPI, net banking, wallets) and cash on delivery
 - Saved addresses, coupons, optional delivery fee with a free-delivery threshold
 - Stock is taken safely when several people buy the last piece; if it sells out during payment, the customer is refunded
-- Order history, tracking, printable receipt, cancellation with automatic refund
+- Order history, order again, tracking, printable receipt, cancellation with automatic refund
 
 ### 🏪 Sellers and admins
 - Sales overview, order fulfilment with courier and tracking number, product and stock editing

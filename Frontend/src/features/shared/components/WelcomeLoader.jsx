@@ -1,9 +1,8 @@
 import { useState } from "react"
-import { AnimatePresence } from "framer-motion"
-import * as m from "framer-motion/m"
+import { Mark } from "./Logo"
 
 const KEY = "snitch_welcome_loaded"
-const SOFT = [0.22, 1, 0.36, 1]
+const STRIPS = [0, 1, 2, 3, 4]
 
 const isFirstVisit = () => {
   try {
@@ -15,43 +14,30 @@ const isFirstVisit = () => {
   }
 }
 
-/**
- * Half of the screen with the full picture inside, so the two halves can part along the middle.
- * They overlap by a pixel: on odd screen heights an exact half leaves a visible line.
- */
-const Half = ({ isTop, onReady }) => (
-  <m.div
-    exit={{ y: isTop ? "-101%" : "101%" }}
-    transition={{ duration: 0.85, ease: [0.76, 0, 0.24, 1] }}
-    className={`absolute inset-x-0 h-[calc(50%+1px)] overflow-hidden bg-amber text-ink ${isTop ? "top-0" : "bottom-0"}`}
-  >
-    <div className={`absolute inset-x-0 grid h-[100dvh] place-items-center ${isTop ? "top-0" : "bottom-0"}`}>
-      <m.span
-        initial={{ fontStretch: "50%" }}
-        animate={{ fontStretch: "150%" }}
-        transition={{ duration: 1.15, ease: SOFT }}
-        onAnimationComplete={onReady}
-        className="font-display text-[17vw] leading-none font-extrabold tracking-[-0.05em]"
-      >
-        snitch
-      </m.span>
-    </div>
-  </m.div>
-)
-
-/** Once per session: the name stretches out, then the screen parts. The page loads underneath meanwhile. */
+/** Once per session. The page loads underneath meanwhile and is never blocked. Motion is in App.css. */
 const WelcomeLoader = () => {
   const [isVisible, setIsVisible] = useState(isFirstVisit)
+  if (!isVisible) return null
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <m.div key="curtain" exit={{ opacity: 1 }} transition={{ duration: 0.85 }} aria-hidden="true" className="pointer-events-none fixed inset-0 z-50">
-          <Half isTop onReady={() => setIsVisible(false)} />
-          <Half />
-        </m.div>
-      )}
-    </AnimatePresence>
+    <div
+      aria-hidden="true" className="pointer-events-none fixed inset-0 z-70 flex overflow-hidden"
+      onAnimationEnd={(event) => event.animationName === "strip-up" && event.target.dataset.last && setIsVisible(false)}
+    >
+      {STRIPS.map((strip) => (
+        <span key={strip} className="welcome-strip" style={{ "--i": strip }} data-last={strip === STRIPS.at(-1) || undefined} />
+      ))}
+      <span className="welcome-cover absolute inset-0" />
+      <div className="welcome-logo absolute inset-0 grid place-content-center justify-items-center text-snow">
+        <Mark className="size-20 overflow-visible md:size-28" />
+        <span className="mt-5 flex overflow-hidden font-display text-5xl leading-tight font-extrabold tracking-[-0.03em] text-snow font-stretch-extra-expanded md:text-7xl">
+          {[..."snitch"].map((letter, index) => (
+            <span key={index} className="welcome-letter inline-block" style={{ "--i": index }}>{letter}</span>
+          ))}
+        </span>
+        <span className="welcome-line mt-4 h-0.5 w-40 bg-sand md:w-56" />
+      </div>
+    </div>
   )
 }
 

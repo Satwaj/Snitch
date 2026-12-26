@@ -6,7 +6,7 @@ import { FULFILMENT_STEPS, STATUS_LABELS } from "../../shared/lib/constants"
 import { money, shortDate } from "../../shared/lib/format"
 
 export const StatusBadge = ({ status }) => {
-  const tone = { delivered: "bg-success text-white", cancelled: "bg-line text-ink" }[status] || "bg-amber text-ink"
+  const tone = { delivered: "bg-success text-white", cancelled: "bg-line text-ink" }[status] || "bg-sand text-night"
   return <span className={`inline-block px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${tone}`}>{STATUS_LABELS[status]}</span>
 }
 
@@ -30,7 +30,7 @@ export const OrderTimeline = ({ order }) => {
       <span aria-hidden="true" className="absolute top-4 bottom-4 left-[15px] w-0.5 bg-line" />
       <span aria-hidden="true" className="absolute top-4 bottom-4 left-[15px] w-0.5 overflow-hidden">
         <m.span
-          className="block h-full origin-top bg-amber" initial={{ scaleY: 0 }}
+          className="block h-full origin-top bg-camel" initial={{ scaleY: 0 }}
           animate={{ scaleY: Math.max(current, 0) / (FULFILMENT_STEPS.length - 1) }}
           transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
         />
@@ -41,7 +41,7 @@ export const OrderTimeline = ({ order }) => {
           <li key={step} aria-current={index === current ? "step" : undefined} className="relative flex h-14 items-start gap-4 last:h-8">
             <m.span
               initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ delay: isDone ? 0.15 + index * 0.18 : 0, type: "spring", bounce: 0.5 }}
-              className={`grid size-8 shrink-0 place-items-center rounded-full ${isDone ? "bg-amber" : "border-2 border-line bg-white"}`}
+              className={`grid size-8 shrink-0 place-items-center rounded-full ${isDone ? "bg-camel text-snow" : "border-2 border-line bg-white"}`}
             >
               {isDone && <Check size={16} strokeWidth={3} />}
             </m.span>

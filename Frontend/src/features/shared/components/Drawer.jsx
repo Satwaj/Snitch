@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 
 /**
@@ -7,6 +7,9 @@ import { X } from "lucide-react"
  */
 const Drawer = ({ isOpen, onClose, title, side = "right", children }) => {
   const ref = useRef(null)
+  // Content stays until the panel has slid out; removing it at once showed an empty panel leaving
+  const [hasContent, setHasContent] = useState(isOpen)
+  if (isOpen && !hasContent) setHasContent(true)
 
   useEffect(() => {
     const dialog = ref.current
@@ -25,15 +28,16 @@ const Drawer = ({ isOpen, onClose, title, side = "right", children }) => {
       ref={ref}
       aria-label={title}
       onClose={onClose}
+      onTransitionEnd={(event) => event.target === ref.current && !isOpen && setHasContent(false)}
       onClick={(event) => event.target === ref.current && onClose()}
-      className={`${away} fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-md bg-paper text-ink transition-all transition-discrete duration-500 ease-out-soft open:translate-x-0 backdrop:bg-ink/50 backdrop:opacity-0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-500 open:backdrop:opacity-100 starting:open:backdrop:opacity-0`}
+      className={`${away} fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-md bg-paper text-ink transition-all transition-discrete duration-500 ease-out-soft open:translate-x-0 backdrop:bg-night/60 backdrop:opacity-0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-500 open:backdrop:opacity-100 starting:open:backdrop:opacity-0`}
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-5">
           <h2 className="text-lg font-bold">{title}</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={20} /></button>
         </div>
-        {isOpen && children}
+        {hasContent && children}
       </div>
     </dialog>
   )

@@ -20,11 +20,11 @@ const Toast = ({ toast }) => {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 40 }}
-      className="flex items-start gap-3 bg-ink p-4 text-sm text-white shadow-xl"
+      className="flex items-start gap-3 bg-night p-4 text-sm text-snow shadow-xl"
     >
       {isError
-        ? <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber" />
-        : <Check size={18} className="mt-0.5 shrink-0 text-amber" />}
+        ? <TriangleAlert size={18} className="mt-0.5 shrink-0 text-sand" />
+        : <Check size={18} className="mt-0.5 shrink-0 text-sand" />}
       <p className="flex-1">{toast.message}</p>
       <button type="button" aria-label="Dismiss" className="-m-2 p-2" onClick={() => dispatch(dismissToast(toast.id))}>
         <X size={16} />

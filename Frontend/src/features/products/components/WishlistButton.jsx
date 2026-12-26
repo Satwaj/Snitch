@@ -1,8 +1,10 @@
+import { useState } from "react"
 import { Heart } from "lucide-react"
 import { useWishlist } from "../hooks/useWishlist"
 
 const WishlistButton = ({ product, className = "" }) => {
   const { isSaved, toggle } = useWishlist(product._id)
+  const [wasPressed, setWasPressed] = useState(false)
 
   return (
     <button
@@ -10,9 +12,9 @@ const WishlistButton = ({ product, className = "" }) => {
       aria-pressed={isSaved}
       aria-label={isSaved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
       className={`icon-btn ${className}`}
-      onClick={toggle}
+      onClick={() => { setWasPressed(true); toggle() }}
     >
-      <Heart key={isSaved} size={20} className={isSaved ? "animate-pop fill-danger text-danger" : ""} />
+      <Heart key={isSaved} size={20} className={isSaved ? `fill-danger text-danger ${wasPressed ? "animate-pop" : ""}` : ""} />
     </button>
   )
 }

@@ -49,7 +49,7 @@ const ImagePicker = ({ files, onChange }) => {
         {files.length < MAX_IMAGES && (
           <li className="aspect-3/4">
             <label
-              className={`flex h-full cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-2 text-center text-sm transition-colors hover:border-ink has-focus-visible:border-ink ${isOver ? "border-amber bg-linen" : "border-line bg-white"}`}
+              className={`flex h-full cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-2 text-center text-sm transition-colors hover:border-ink has-focus-visible:border-ink ${isOver ? "border-camel bg-sand text-night" : "border-line bg-white"}`}
               onDragOver={(event) => { event.preventDefault(); setIsOver(true) }}
               onDragLeave={() => setIsOver(false)}
               onDrop={(event) => { event.preventDefault(); setIsOver(false); add(event.dataTransfer.files) }}

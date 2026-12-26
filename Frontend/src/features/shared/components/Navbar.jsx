@@ -3,13 +3,15 @@ import { useDispatch } from "react-redux";
 import { Link, NavLink, useNavigate } from "react-router";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
-import { Heart, Menu as MenuIcon, Search, ShoppingBag, User } from "lucide-react";
+import { Heart, History, Menu as MenuIcon, Moon, Search, ShoppingBag, Sun, User } from "lucide-react";
 import { useAuth } from "../../auth/hook/useAuth";
 import { useLogoutMutation } from "../../auth/services/auth.api";
 import { useCart } from "../../cart/hook/useCart";
 import { useGetProductsQuery } from "../../products/services/product.api";
 import { CATEGORIES } from "../lib/constants";
 import { errorMessage, money, priceFrom } from "../lib/format";
+import { readStored, writeStored } from "../lib/storage";
+import { useTheme } from "../lib/theme";
 import { setCartOpen, showToast } from "../state/ui.slice";
 import Drawer from "./Drawer";
 import Logo from "./Logo";
@@ -24,13 +26,39 @@ const useDebounced = (value, delay) => {
   return debounced
 }
 
+const RECENT_KEY = "snitch_recent_searches"
+const readRecent = () => {
+  const list = readStored(RECENT_KEY, [])
+  return Array.isArray(list) ? list.filter((term) => typeof term === "string").slice(0, 5) : []
+}
+
+const ThemeButton = () => {
+  const { isDark, toggle } = useTheme()
+  return (
+    <button type="button" className="icon-btn" aria-label={isDark ? "Use light mode" : "Use dark mode"} onClick={toggle}>
+      {isDark ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  )
+}
+
 const SearchBox = ({ onDone }) => {
   const navigate = useNavigate()
   const [query, setQuery] = useState("")
   const [isOpen, setIsOpen] = useState(false)
+  const [recent, setRecent] = useState(readRecent)
   const term = useDebounced(query.trim(), 250)
   const { currentData } = useGetProductsQuery({ q: term, limit: 5 }, { skip: term.length < 2 })
   const matches = term.length < 2 ? [] : currentData?.products ?? []
+
+  const remember = (list) => {
+    setRecent(list)
+    writeStored(RECENT_KEY, list)
+  }
+
+  const searchFor = (text) => {
+    if (text) remember([text, ...recent.filter((item) => item.toLowerCase() !== text.toLowerCase())].slice(0, 5))
+    go(text ? `/menu?q=${encodeURIComponent(text)}` : "/menu")
+  }
 
   const go = (path) => {
     setIsOpen(false)
@@ -45,7 +73,7 @@ const SearchBox = ({ onDone }) => {
       className="relative w-full"
       onSubmit={(event) => {
         event.preventDefault()
-        go(query.trim() ? `/menu?q=${encodeURIComponent(query.trim())}` : "/menu")
+        searchFor(query.trim())
       }}
       onFocus={() => setIsOpen(true)}
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setIsOpen(false)}
@@ -61,6 +89,21 @@ const SearchBox = ({ onDone }) => {
         onChange={(event) => { setQuery(event.target.value); setIsOpen(true) }}
       />
       <AnimatePresence>
+        {isOpen && !query && recent.length > 0 && (
+          <m.div
+            key="recent" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}
+            className="absolute inset-x-0 top-full z-50 mt-1 border border-line bg-white py-2 shadow-xl"
+          >
+            <p className="flex justify-between px-4 py-2 text-sm text-concrete">
+              Recent searches <button type="button" className="link" onClick={() => remember([])}>Clear</button>
+            </p>
+            {recent.map((text) => (
+              <button key={text} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-paper" onClick={() => searchFor(text)}>
+                <History size={16} className="text-concrete" /> {text}
+              </button>
+            ))}
+          </m.div>
+        )}
         {isOpen && matches.length > 0 && (
           <m.ul
             initial={{ opacity: 0, y: -8 }}
@@ -215,6 +258,7 @@ const Navbar = () => {
         <div className="ml-auto hidden w-full max-w-sm lg:block"><SearchBox /></div>
 
         <div className="ml-auto flex items-center lg:ml-0">
+          <ThemeButton />
           <Link to="/wishlist" className="icon-btn" aria-label="Wishlist"><Heart size={20} /></Link>
           {user && <AccountMenu user={user} />}
           {!user && !isLoading && <Link to="/login" className="hidden px-3 text-sm font-semibold whitespace-nowrap hover:text-bronze lg:block">Sign in</Link>}
@@ -222,7 +266,7 @@ const Navbar = () => {
             <ShoppingBag size={20} />
             {cart.count > 0 && (
               // The key restarts the pop each time the number changes
-              <span key={cart.count} className="animate-pop absolute top-1 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-xs font-bold tabular-nums">
+              <span key={cart.count} className="animate-pop absolute top-1 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-camel px-1 text-xs font-bold text-snow tabular-nums">
                 {cart.count}
               </span>
             )}

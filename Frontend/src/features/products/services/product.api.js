@@ -61,4 +61,5 @@ export const {
   useGetProductsQuery, useGetProductQuery, useGetReviewsQuery, useSaveReviewMutation, useDeleteReviewMutation,
   useGetSellerProductsQuery, useCreateProductMutation, useUpdateProductMutation, useDeleteProductMutation,
   useAddVariantMutation, useUpdateVariantMutation, useDeleteVariantMutation, useGetSellersQuery, useSetSellerStatusMutation,
+  usePrefetch,
 } = productApi
